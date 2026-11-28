@@ -841,7 +841,7 @@ export default function AdminPanel() {
       }
 
       const warning = resultsCount > 0
-        ? `\n\n⚠ ${resultsCount} copie(s) d'étudiant(s) seront définitivement perdues.\n` +
+        ? `\n\nAttention : ${resultsCount} copie(s) d'étudiant(s) seront définitivement perdues.\n` +
           'Cette action est irréversible.'
         : '\n\nAucune copie enregistrée pour ce test.';
 
@@ -2478,7 +2478,7 @@ export default function AdminPanel() {
                           if (quiz) loadQuizForEdit(quiz);
                         }}
                       >
-                        <option value="">➕ Nouveau test…</option>
+                        <option value="">Nouveau test…</option>
                         {history.map(q => (
                           <option key={q.id} value={q.id}>
                             {q.title || q.ue || q.id} · {q.ue || q.id} · {q.filiere || '?'} {q.niveau || ''}
@@ -2765,7 +2765,7 @@ export default function AdminPanel() {
                         </p>
                         <p>
                           {importReplacedCount > 0
-                            ? `⚠ ${importReplacedCount} question(s) existante(s) seront remplacées.`
+                            ? `Attention : ${importReplacedCount} question(s) existante(s) seront remplacées.`
                             : 'Aucune question existante : le test sera créé avec ces questions.'}
                         </p>
                         {importExisting && (

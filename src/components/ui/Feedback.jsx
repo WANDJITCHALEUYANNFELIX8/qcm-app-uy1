@@ -3,13 +3,13 @@ import Icon from './icons.jsx';
 
 /** Bloc de chargement neutre, utilisable dans toutes les grilles. */
 export function Skeleton({ className = '' }) {
-  return <div className={`animate-pulse rounded-lg bg-slate-800/70 ${className}`} aria-hidden="true" />;
+  return <div className={`shimmer rounded-lg bg-slate-800/70 ${className}`} aria-hidden="true" />;
 }
 
 /** État vide explicite : icône, message et action optionnelle. */
 export function EmptyState({ icon = 'document', title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-700/60 bg-slate-800/40 px-6 py-10 text-center">
+    <div className="rise-in flex flex-col items-center justify-center rounded-2xl border border-slate-700/60 bg-slate-800/40 px-6 py-10 text-center">
       <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400">
         <Icon name={icon} size={20} />
       </span>

@@ -523,7 +523,7 @@ export default function ReviewSession() {
                 <div className="space-y-5" ref={listRef}>
                     {visibleItems.length === 0 ? (
                         <div className="text-center py-12 bg-slate-900 rounded-2xl border border-dashed border-slate-700">
-                            <p className="text-2xl mb-2">🎉</p>
+                            <Icon name="trophy" size={28} className="mx-auto mb-2 text-emerald-300" />
                             <p className="text-sm font-black text-emerald-300">Aucune erreur à afficher</p>
                             <p className="text-xs text-slate-500 mt-1">Vous avez réussi toutes les questions de ce test.</p>
                         </div>

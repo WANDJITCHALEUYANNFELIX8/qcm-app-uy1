@@ -21,7 +21,7 @@ export default function ToastProvider({ children }) {
         {toasts.map(toast => (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-bold text-slate-100 shadow-xl shadow-black/30"
+            className="toast-in pointer-events-auto flex items-start gap-2.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-bold text-slate-100 shadow-xl shadow-black/30"
           >
             <Icon
               name={toast.type === 'error' ? 'alert' : toast.type === 'info' ? 'info' : 'sparkles'}

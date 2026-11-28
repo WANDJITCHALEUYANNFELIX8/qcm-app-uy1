@@ -570,8 +570,12 @@ export default function StudentDashboard() {
           ) : (
             <>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {progressionUes.map(entry => (
-                  <div key={entry.code} className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+                {progressionUes.map((entry, index) => (
+                  <div
+                    key={entry.code}
+                    style={{ '--stagger': index % 4 }}
+                    className="rise-in hover-lift rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-xs font-black text-white">{entry.code}</span>
                       <span className={`text-xs font-black ${entry.mastery >= 70 ? 'text-emerald-300' : entry.mastery >= 50 ? 'text-blue-300' : 'text-amber-300'}`}>

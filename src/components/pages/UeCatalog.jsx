@@ -227,13 +227,14 @@ export default function UeCatalog() {
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {catalog.map((ue) => {
+            {catalog.map((ue, index) => {
               const meta = QUIZ_STATUS_META[ue.status] || QUIZ_STATUS_META.none;
               return (
                 <Link
                   key={ue.code}
                   to={`/ues/${encodeURIComponent(ue.code)}`}
-                  className="group bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 transition flex flex-col gap-3"
+                  style={{ '--stagger': index % 6 }}
+                  className="rise-in hover-lift group bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 flex flex-col gap-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

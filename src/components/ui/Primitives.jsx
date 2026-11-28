@@ -116,7 +116,7 @@ export function Modal({ open, onClose, title, description, children, actions }) 
         aria-modal="true"
         aria-label={title}
         onMouseDown={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-t-panel border border-line bg-surface p-5 shadow-lift sm:rounded-panel"
+        className="modal-in w-full max-w-md rounded-t-panel border border-line bg-surface p-5 shadow-lift sm:rounded-panel"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
