@@ -83,6 +83,16 @@ export default function Home() {
             détaillées, rattrapages garantis et emploi du temps public.
           </p>
 
+          {/* Repère animé : QCM et examens à venir, sans changer la palette. */}
+          <div className="qcm-soft-float mt-5 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1.5 text-xs font-bold text-blue-300">
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="qcm-soft-pulse absolute inline-flex h-full w-full rounded-full bg-blue-400" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-400" />
+            </span>
+            <Icon name="calendar" size={14} />
+            QCM & examens à venir
+          </div>
+
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 mt-8">
             {user ? (
               <>
