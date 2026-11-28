@@ -444,6 +444,71 @@ export default function StudentDashboard() {
           </div>
         </div>
 
+        {/* ── À faire aujourd'hui : priorité visible dès l'ouverture ── */}
+        <section aria-label="À faire aujourd'hui" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-600/15 text-blue-300">
+                <Icon name="clock" size={17} />
+              </span>
+              <div>
+                <h2 className="text-sm font-black text-white">À faire aujourd'hui</h2>
+                <p className="text-[11px] text-slate-400">
+                  {now
+                    ? new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(now))
+                    : "Aujourd'hui"}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1 text-[11px] font-bold text-slate-300">
+              {highlightedQuizzes.length} épreuve(s) à suivre
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Prochain QCM</p>
+              <p className="mt-1 truncate text-xs font-bold text-white">
+                {nextQuiz ? (nextQuiz.title || nextQuiz.ue || 'Évaluation') : 'Aucun QCM programmé'}
+              </p>
+              <p className="mt-1 text-[11px] text-blue-300">
+                {nextQuiz ? formatDate(nextQuiz.launchTime) : 'Consultez le planning'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">En cours / à venir</p>
+              <p className="mt-1 text-lg font-black text-white">{highlightedQuizzes.length}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">épreuves de votre semestre</p>
+            </div>
+            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Dernière copie</p>
+              <p className="mt-1 truncate text-xs font-bold text-white">
+                {myResults.length > 0 ? (myResults[0].quizTitle || myResults[0].ue || 'QCM corrigé') : 'Pas encore de copie'}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">{myResults.length} résultat(s) enregistré(s)</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              to="/schedule"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-blue-500"
+            >
+              <Icon name="calendar" size={14} />
+              Voir le planning
+            </Link>
+            {myResults.length > 0 && (
+              <Link
+                to={`/review/${myResults[0].quizId || myResults[0].ue}`}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/60 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-800"
+              >
+                <Icon name="eye" size={14} />
+                Réviser ma dernière copie
+              </Link>
+            )}
+          </div>
+        </section>
+
         {/* ── Parcours Tuteur IA (maths, physique, L3 et au-delà) ── */}
         {pathway.highlighted && (
           <div className="rounded-3xl border border-indigo-700/50 bg-gradient-to-r from-indigo-950/70 via-slate-900 to-blue-950/60 p-5 sm:p-6 shadow-lg">

@@ -9,6 +9,8 @@ import {
   resourceTypeLabel
 } from '../constants/resourceTypes.js';
 import Icon from './ui/icons.jsx';
+import { EmptyState, Skeleton } from './ui/Feedback.jsx';
+import { useToast } from './ui/toast.js';
 import { groupResourcesByUe, ueCode } from '../utils/ueCatalog.js';
 
 const MAX_FILE_MB = 25;
@@ -40,6 +42,7 @@ export default function StudentResources() {
   const [searchParams] = useSearchParams();
   const ueParam = ueCode(searchParams.get('ue'));
   const [resources, setResources] = useState([]);
+  const showToast = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -125,8 +128,10 @@ export default function StudentResources() {
       setResources((prev) => [data.resource, ...prev]);
       resetForm();
       setNotice('Votre ressource a bien été publiée pour votre promotion.');
+      showToast('Ressource publiée pour votre promotion.', 'success');
     } catch (err) {
       setUploadError(err.message || 'Le dépôt a échoué.');
+      showToast(err.message || 'Le dépôt a échoué.', 'error');
     } finally {
       setUploading(false);
     }
@@ -419,17 +424,15 @@ export default function StudentResources() {
           )}
 
           {loading ? (
-            <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement…</p>
-          ) : resources.length === 0 ? (
-            <div className="text-center py-12 border border-dashed border-slate-800 rounded-2xl">
-              <Icon name="document" size={26} className="text-slate-600 mx-auto mb-2" />
-              <p className="text-xs text-slate-400">
-                Aucune ressource déposée pour votre filière et votre niveau.
-              </p>
-              <p className="text-[11px] text-slate-500 mt-1">
-                Soyez le premier à partager un document utile à la promotion.
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-24" />)}
             </div>
+          ) : resources.length === 0 ? (
+            <EmptyState
+              icon="document"
+              title="Aucune ressource partagée"
+              description="Aucun document n'a encore été déposé pour votre filière et votre niveau. Soyez le premier à aider la promotion."
+            />
           ) : groupedResources.length === 0 ? (
             <p className="text-xs text-slate-500 text-center py-10">
               Aucun document de ce type pour le moment.

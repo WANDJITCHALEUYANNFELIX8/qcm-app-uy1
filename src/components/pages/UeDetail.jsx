@@ -4,6 +4,7 @@ import { api, getSession } from '../../services/api';
 import { getCurrentUser } from '../../services/authService';
 import usePageTitle from '../../hooks/usePageTitle';
 import Icon from '../ui/icons.jsx';
+import { Breadcrumbs } from '../ui/Feedback.jsx';
 import { resourceTypeIcon, resourceTypeLabel } from '../../constants/resourceTypes.js';
 import {
   QUIZ_STATUS_META,
@@ -151,20 +152,11 @@ export default function UeDetail() {
     <div className="flex-1 bg-slate-950 py-8 px-4">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <Link
-            to="/ues"
-            className="inline-flex items-center gap-1.5 text-blue-400 hover:text-blue-300 text-xs font-bold transition"
-          >
-            <Icon name="arrow-left" size={14} />
-            Toutes les UE
-          </Link>
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white text-xs font-bold transition"
-          >
-            Mon espace
-            <Icon name="arrow-right" size={14} />
-          </Link>
+          <Breadcrumbs items={[
+            { label: 'Mon espace', to: '/dashboard' },
+            { label: 'Toutes les UE', to: '/ues' },
+            { label: code }
+          ]} />
         </div>
 
         <div className="bg-gradient-to-r from-blue-950/70 via-slate-900 to-slate-900 border border-blue-700/40 rounded-3xl p-6">

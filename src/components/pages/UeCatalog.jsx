@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { getCurrentUser } from '../../services/authService';
 import usePageTitle from '../../hooks/usePageTitle';
 import Icon from '../ui/icons.jsx';
+import { EmptyState, Skeleton } from '../ui/Feedback.jsx';
 import {
   QUIZ_STATUS_META,
   isHighlighted,
@@ -215,11 +216,15 @@ export default function UeCatalog() {
         )}
 
         {loading ? (
-          <p className="text-center text-slate-500 text-xs py-12 animate-pulse">Chargement des UE…</p>
-        ) : catalog.length === 0 ? (
-          <div className="text-center py-12 bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl text-xs text-slate-500">
-            Aucune UE ne correspond à votre recherche.
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[0, 1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-36" />)}
           </div>
+        ) : catalog.length === 0 ? (
+          <EmptyState
+            icon="book"
+            title="Aucune UE trouvée"
+            description="Essayez un autre filtre ou vérifiez le nom de l'unité d'enseignement."
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {catalog.map((ue) => {
