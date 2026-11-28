@@ -1,8 +1,62 @@
 @import "tailwindcss";
 
+/* ── Design tokens (Figma-like) ───────────────────────────────────────
+   Les teintes restent celles du projet : seuls les rôles et les noms
+   deviennent explicites. Aucune couleur d'interface n'est changée. */
+@theme {
+  --font-sans: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-2xs: 0.6875rem;   /* 11 px */
+  --text-title: 1.25rem;   /* 20 px */
+  --text-display: 2.25rem; /* 36 px */
+
+  --radius-control: 0.5rem; /* 8 px */
+  --radius-card: 1rem;      /* 16 px */
+  --radius-panel: 1.5rem;   /* 24 px */
+
+  --shadow-soft: 0 1px 2px rgb(2 6 23 / 0.55);
+  --shadow-lift: 0 10px 30px rgb(2 6 23 / 0.55);
+
+  --color-canvas: #020617;      /* slate-950 */
+  --color-surface: #0f172a;     /* slate-900 */
+  --color-elevated: #1e293b;    /* slate-800 */
+  --color-line: rgb(51 65 85 / 0.6); /* slate-700/60 */
+  --color-ink: #f8fafc;         /* slate-50 */
+  --color-ink-soft: #cbd5e1;    /* slate-300 */
+  --color-ink-muted: #94a3b8;   /* slate-400 */
+  --color-brand: #2563eb;       /* blue-600 */
+  --color-brand-soft: #3b82f6;  /* blue-500 */
+  --color-ok: #10b981;          /* emerald-500 */
+  --color-warn: #f59e0b;        /* amber-500 */
+  --color-danger: #f87171;      /* red-400 */
+}
+
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-gray-50 text-gray-800;
+    @apply bg-canvas text-ink-soft font-sans antialiased;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-card border border-line bg-surface shadow-soft;
+  }
+
+  .panel-elevated {
+    @apply rounded-card border border-line bg-elevated shadow-soft;
+  }
+
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-soft/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+
+  .text-label {
+    @apply text-2xs font-bold uppercase tracking-wider text-ink-muted;
   }
 }
 

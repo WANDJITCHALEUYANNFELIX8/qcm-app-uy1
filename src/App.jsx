@@ -20,6 +20,7 @@ import Home from './components/pages/Home';
 import UeCatalog from './components/pages/UeCatalog';
 import UeDetail from './components/pages/UeDetail';
 import NotFound from './components/pages/NotFound';
+import UiKit from './components/pages/UiKit.jsx';
 import ContactPage from './components/pages/ContactPage';
 import { getCurrentUser } from './services/authService';
 import { initPushNotifications } from './services/pushNotifications';
@@ -153,6 +154,8 @@ export default function App() {
         <Route path={ADMIN_PANEL_PATH} element={<RequireAdmin><AdminPanel /></RequireAdmin>} />
 
         {/* 404 · route inconnue */}
+        {/* Aperçu interne du design system (tokens, typo, variantes) */}
+        <Route path="/ui-kit" element={<Layout><UiKit /></Layout>} />
         <Route path="*" element={<Layout><NotFound /></Layout>} />
       </Routes>
     </Router>
