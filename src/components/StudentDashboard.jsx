@@ -732,7 +732,7 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* ── Générateur d'exercices (Mathématiques L1 → M1) ── */}
+        {/* ── Générateur d'exercices (Mathématiques/Physique L1 → M2, toutes filières dès L3) ── */}
         {canGenerateExercises && (
           <Link
             to="/exercises"
