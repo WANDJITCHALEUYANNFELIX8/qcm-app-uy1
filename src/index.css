@@ -142,3 +142,41 @@
 .ai-markdown .katex-display > .katex {
   white-space: normal;
 }
+
+/* ── Micro-animations douces (layout uniquement, palette inchangée) ────── */
+@keyframes qcm-soft-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes qcm-soft-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.78); }
+}
+
+@keyframes qcm-spark-in {
+  0% { opacity: 0.25; transform: scale(0.65) rotate(-18deg); }
+  35% { opacity: 1; transform: scale(1.25) rotate(8deg); }
+  70% { transform: scale(1.05) rotate(-3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.qcm-soft-float {
+  animation: qcm-soft-float 3.2s ease-in-out infinite;
+}
+
+.qcm-soft-pulse {
+  animation: qcm-soft-pulse 1.8s ease-in-out infinite;
+}
+
+.qcm-spark-in {
+  animation: qcm-spark-in 1.2s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qcm-soft-float,
+  .qcm-soft-pulse,
+  .qcm-spark-in {
+    animation: none;
+  }
+}

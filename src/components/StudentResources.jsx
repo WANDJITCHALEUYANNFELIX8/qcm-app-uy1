@@ -199,7 +199,7 @@ export default function StudentResources() {
 
   return (
     <div className="flex-1 bg-slate-950 py-8 px-4">
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
         {/* En-tête */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>

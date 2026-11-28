@@ -37,6 +37,7 @@ export default function Navbar() {
   const [showProfile, setShowProfile] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiInitialMessage, setAiInitialMessage] = useState('');
+  const [aiPulseKey, setAiPulseKey] = useState(0);
   const [guideOpen, setGuideOpen] = useState(false);
   const userMenuRef = useRef(null);
   const identity = user?.id || user?.email || '';
@@ -105,6 +106,7 @@ export default function Navbar() {
     setMobileOpen(false);
     setAiInitialMessage(String(message || ''));
     setAiOpen(true);
+    setAiPulseKey(k => k + 1);
   }, [setUserMenuOpen, setMobileOpen, setAiInitialMessage, setAiOpen]);
 
   const openGuide = () => {
@@ -140,27 +142,32 @@ export default function Navbar() {
     pathway.maths || pathway.physics || pathway.l3plus
   );
 
+  // Navigation classée par familles : Portail / Études / Aide.
+  const navGroupOrder = ['portail', 'etudes', 'aide'];
   const links = [
-    { to: '/', label: 'Accueil', end: true },
-    { to: '/schedule', label: 'Planning' },
+    { to: '/', label: 'Accueil', icon: 'home', group: 'portail', end: true },
+    { to: '/schedule', label: 'Planning', icon: 'calendar', group: 'etudes' },
     ...(user
       ? [
-          ...(canGenerateExercises ? [{ to: '/exercises', label: 'Exercices' }] : []),
-          { to: '/ues', label: 'UE', highlight: true },
-          { to: '/resources', label: 'Ressources' },
-          { to: '/contact', label: 'Contact' },
-          { to: '/dashboard', label: 'Mon espace' }
+          { to: '/dashboard', label: 'Mon espace', icon: 'graduation', group: 'portail' },
+          { to: '/ues', label: 'UE', icon: 'book', highlight: true, group: 'etudes' },
+          ...(canGenerateExercises ? [{ to: '/exercises', label: 'Exercices', icon: 'sparkles', group: 'etudes' }] : []),
+          { to: '/resources', label: 'Ressources', icon: 'document', group: 'aide' },
+          { to: '/contact', label: 'Contact', icon: 'mail', group: 'aide' }
         ]
       : [])
   ];
+  const navGroups = navGroupOrder
+    .map(id => links.filter(l => l.group === id))
+    .filter(items => items.length > 0);
 
   const bottomLinks = user
     ? [
         { to: '/', label: 'Accueil', icon: 'home', end: true },
-        { to: '/ues', label: 'UE', icon: 'book' },
         { to: '/schedule', label: 'Planning', icon: 'calendar' },
-        { action: 'ai', label: 'Tuteur IA', icon: 'sparkles' },
-        { to: '/dashboard', label: 'Espace', icon: 'graduation' }
+        { to: '/ues', label: 'UE', icon: 'book' },
+        { to: '/dashboard', label: 'Espace', icon: 'graduation' },
+        { action: 'ai', label: 'Tuteur IA', icon: 'sparkles' }
       ]
     : [
         { to: '/', label: 'Accueil', icon: 'home', end: true },
@@ -171,7 +178,7 @@ export default function Navbar() {
       ];
 
   const desktopLinkClass = ({ isActive }) =>
-    `text-xs font-bold px-3 py-2 rounded-xl transition ${
+    `text-xs font-semibold px-2.5 py-1.5 rounded-lg transition ${
       isActive
         ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
         : 'text-slate-300 hover:text-white hover:bg-slate-800'
@@ -189,14 +196,14 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[68px] flex items-center justify-between gap-3">
           {/* ── Marque ── */}
-          <Link to="/" className="flex items-center gap-3 shrink-0">
-            <BrandLogo size={40} className="shadow-md shadow-blue-500/20" />
+          <Link to="/" className="flex items-center gap-2 shrink-0">
+            <BrandLogo size={36} className="shadow-md shadow-blue-500/20" />
             <div className="hidden sm:block leading-tight">
               <span className="font-black text-base tracking-tight text-white flex items-center gap-2">
                 QCM App
-                <span className="text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold px-2 py-0.5 rounded-full">
+                <span className="text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold px-1.5 py-0.5 rounded-full">
                   Évaluation 2026
                 </span>
               </span>
@@ -204,48 +211,58 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* ── Liens desktop ── */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="Navigation principale">
-            {links.map(l => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                className={({ isActive }) => l.highlight
-                  ? `inline-flex items-center gap-1.5 text-xs font-black px-3 py-2 rounded-xl border transition ${
-                      isActive
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/25'
-                        : 'bg-emerald-600/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-600/25'
-                    }`
-                  : desktopLinkClass({ isActive })
-              }
-              >
-                {l.highlight && <Icon name="book" size={13} />}
-                {l.label}
-              </NavLink>
+          {/* ── Liens desktop classés par familles ── */}
+          <nav className="hidden md:flex items-center" aria-label="Navigation principale">
+            {navGroups.map((items, index) => (
+              <div key={navGroupOrder[index]} className="flex items-center gap-1">
+                {index > 0 && (
+                  <span className="mx-1.5 h-5 w-px bg-slate-700/70" aria-hidden="true" />
+                )}
+                {items.map(l => (
+                  <NavLink
+                    key={l.to}
+                    to={l.to}
+                    end={l.end}
+                    className={({ isActive }) => l.highlight
+                      ? `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border transition ${
+                          isActive
+                            ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/25'
+                            : 'bg-emerald-600/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-600/25'
+                        }`
+                      : desktopLinkClass({ isActive })
+                  }
+                  >
+                    <Icon name={l.icon} size={13} />
+                    <span>{l.label}</span>
+                  </NavLink>
+                ))}
+              </div>
             ))}
             {user && (
-              <button
-                type="button"
-                onClick={openAi}
-                title="Ouvrir le tuteur IA"
-                className="ml-1 inline-flex items-center gap-1.5 text-xs font-black px-3 py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
-              >
-                <Icon name="sparkles" size={14} />
-                <span className="hidden xl:inline">Tuteur IA</span>
-              </button>
+              <>
+                <span className="mx-1.5 h-5 w-px bg-slate-700/70" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={openAi}
+                  title="Ouvrir le tuteur IA"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
+                >
+                  <Icon name="sparkles" size={14} />
+                  <span className="hidden xl:inline">Tuteur IA</span>
+                </button>
+              </>
             )}
           </nav>
 
           {/* ── Zone droite ── */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {user && (
               <button
                 type="button"
                 onClick={openGuide}
                 aria-label="Guide d'utilisation des boutons"
                 title="Guide d'utilisation des boutons"
-                className="hidden sm:flex items-center justify-center gap-2 w-10 h-10 lg:w-auto lg:h-auto lg:px-3 lg:py-2 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold transition"
+                className="hidden sm:flex items-center justify-center gap-1.5 w-8 h-8 lg:w-auto lg:h-auto lg:px-2.5 lg:py-1.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold transition"
               >
                 <Icon name="lightbulb" size={17} />
                 <span className="hidden lg:inline">Guide</span>
@@ -257,7 +274,7 @@ export default function Navbar() {
                 download="QCM App.apk"
                 aria-label="Télécharger l'application Android"
                 title="Télécharger l'application Android (APK)"
-                className="inline-flex items-center justify-center gap-2 w-10 h-10 lg:w-auto lg:h-auto lg:px-3 lg:py-2 rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold transition"
+                className="hidden sm:inline-flex items-center justify-center gap-1.5 w-8 h-8 lg:w-auto lg:h-auto lg:px-2.5 lg:py-1.5 rounded-lg bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold transition"
               >
                 <Icon name="download" size={17} />
                 <span className="hidden lg:inline">Application Android</span>
@@ -270,22 +287,37 @@ export default function Navbar() {
               rel="noreferrer"
               aria-label="Rejoindre la chaîne WhatsApp QCM App"
               title="Rejoindre la chaîne WhatsApp QCM App"
-              className="inline-flex items-center justify-center gap-2 w-10 h-10 lg:w-auto lg:h-auto lg:px-3 lg:py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 w-8 h-8 lg:w-auto lg:h-auto lg:px-2.5 lg:py-1.5 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition"
             >
               <Icon name="chat" size={17} />
               <span className="hidden lg:inline">Chaîne WhatsApp</span>
             </a>
+            {user && (
+              <button
+                type="button"
+                onClick={() => openAi()}
+                aria-label="Ouvrir le tuteur IA"
+                title="Tuteur IA"
+                className="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
+              >
+                <span key={aiPulseKey} className={aiPulseKey ? 'qcm-spark-in' : ''}>
+                  <Icon name="sparkles" size={17} />
+                </span>
+              </button>
+            )}
             {user && <NotificationBell />}
             {user ? (
-              <div className="relative hidden md:block" ref={userMenuRef}>
+              <div className="relative" ref={userMenuRef}>
                 <button
                   type="button"
                   onClick={() => setUserMenuOpen(o => !o)}
                   aria-haspopup="menu"
                   aria-expanded={userMenuOpen}
-                  className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl pl-1.5 pr-2.5 py-1.5 transition"
+                  aria-label={`Mon profil : ${user.name || ''}`}
+                  title="Mon profil"
+                  className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg pl-1 pr-1.5 sm:pl-1.5 sm:pr-2 py-1 transition"
                 >
-                  <span className="w-7 h-7 rounded-lg bg-blue-600 text-white text-[11px] font-black flex items-center justify-center">
+                  <span className="w-7 h-7 rounded-md bg-blue-600 text-white text-[11px] font-black flex items-center justify-center">
                     {initials}
                   </span>
                   <span className="text-xs font-bold text-slate-200 max-w-28 truncate hidden lg:block">
@@ -294,7 +326,7 @@ export default function Navbar() {
                   <Icon
                     name="chevron-down"
                     size={14}
-                    className={`text-slate-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
+                    className={`hidden sm:block text-slate-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
 
@@ -604,7 +636,7 @@ export default function Navbar() {
                   key="ai"
                   type="button"
                   onClick={openAi}
-                  className="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 text-[9px] sm:text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-blue-300"
+                  className="flex flex-col items-center justify-center gap-1 py-2.5 px-0.5 text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-blue-300"
                 >
                   <Icon name={item.icon} size={18} />
                   {item.label}
@@ -618,7 +650,7 @@ export default function Navbar() {
                   href={APK_DOWNLOAD_URL}
                   download="QCM App.apk"
                   aria-label="Télécharger l'application Android"
-                  className="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 text-[9px] sm:text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-indigo-300"
+                  className="flex flex-col items-center justify-center gap-1 py-2.5 px-0.5 text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-indigo-300"
                 >
                   <Icon name={item.icon} size={18} />
                   {item.label}
@@ -631,7 +663,7 @@ export default function Navbar() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 text-[9px] sm:text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 ${
+                  `flex flex-col items-center justify-center gap-1 py-2.5 px-0.5 text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 ${
                     isActive ? 'text-blue-300' : 'text-slate-400'
                   }`
                 }

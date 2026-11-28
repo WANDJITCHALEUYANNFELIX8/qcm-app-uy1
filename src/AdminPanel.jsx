@@ -14,23 +14,23 @@ import AdminQuizPreview from './components/AdminQuizPreview.jsx';
 import { ueCode, quizUeCode } from './utils/ueCatalog.js';
 
 const SECTIONS = [
-  { id: 'overview', label: "Vue d'ensemble", icon: 'chart', desc: 'Statistiques clés et prochaines évaluations' },
-  { id: 'quizzes', label: 'Évaluations', icon: 'list', desc: 'Programmer, importer et gérer les QCM' },
-  { id: 'preview', label: 'Mode test', icon: 'play', desc: 'Parcourir toutes les filières et tester les QCM sans enregistrer de résultat' },
-  { id: 'analytics', label: 'Analytique', icon: 'chart', desc: 'Questions ratées, réussite par UE et évolution des notes' },
-  { id: 'ai', label: 'Tuteur IA', icon: 'sparkles', desc: 'Requêtes, tokens consommés et budget mensuel' },
-  { id: 'ai-generator', label: 'Génération QCM IA', icon: 'lightbulb', desc: 'Générer des questions à partir de documents de référence' },
-  { id: 'ues', label: "Unités d'enseignement", icon: 'book', desc: 'Catalogue des UE par faculté et niveau' },
-  { id: 'catalogue', label: 'Facultés & filières', icon: 'graduation', desc: 'Gérer le catalogue des facultés et des filières' },
-  { id: 'requests', label: 'Demandes de filière', icon: 'mail', desc: 'Filières signalées par les étudiants à ajouter' },
-  { id: 'quiz-requests', label: 'Demandes de QCM', icon: 'lightbulb', desc: 'Pétitions étudiantes : épreuves manquantes par filière, niveau et UE' },
-  { id: 'students', label: 'Étudiants', icon: 'users', desc: 'Comptes inscrits et exports par faculté / filière' },
-  { id: 'results', label: 'Résultats', icon: 'trophy', desc: 'Notes par évaluation et procès-verbaux' },
-  { id: 'rankings', label: 'Classements', icon: 'trophy', desc: 'Classements par salle (filière + niveau) et exports' },
-  { id: 'resources', label: 'Ressources', icon: 'book', desc: 'Modération des documents partagés par les étudiants' },
-  { id: 'messages', label: 'Messages', icon: 'chat', desc: 'Suggestions et signalements des étudiants' },
-  { id: 'backups', label: 'Sauvegardes', icon: 'download', desc: 'Copies de sécurité de la base SQLite' },
-  { id: 'smtp', label: 'Paramètres SMTP', icon: 'settings', desc: 'Service email de récupération de mot de passe' }
+  { id: 'overview', label: "Vue d'ensemble", icon: 'chart', group: 'Pilotage', desc: 'Statistiques clés et prochaines évaluations' },
+  { id: 'quizzes', label: 'Évaluations', icon: 'list', group: 'Évaluations & IA', desc: 'Programmer, importer et gérer les QCM' },
+  { id: 'preview', label: 'Mode test', icon: 'play', group: 'Évaluations & IA', desc: 'Parcourir toutes les filières et tester les QCM sans enregistrer de résultat' },
+  { id: 'analytics', label: 'Analytique', icon: 'chart', group: 'Évaluations & IA', desc: 'Questions ratées, réussite par UE et évolution des notes' },
+  { id: 'ai', label: 'Tuteur IA', icon: 'sparkles', group: 'Évaluations & IA', desc: 'Requêtes, tokens consommés et budget mensuel' },
+  { id: 'ai-generator', label: 'Génération QCM IA', icon: 'lightbulb', group: 'Évaluations & IA', desc: 'Générer des questions à partir de documents de référence' },
+  { id: 'ues', label: "Unités d'enseignement", icon: 'book', group: 'Catalogue & demandes', desc: 'Catalogue des UE par faculté et niveau' },
+  { id: 'catalogue', label: 'Facultés & filières', icon: 'graduation', group: 'Catalogue & demandes', desc: 'Gérer le catalogue des facultés et des filières' },
+  { id: 'requests', label: 'Demandes de filière', icon: 'mail', group: 'Catalogue & demandes', desc: 'Filières signalées par les étudiants à ajouter' },
+  { id: 'quiz-requests', label: 'Demandes de QCM', icon: 'lightbulb', group: 'Catalogue & demandes', desc: 'Pétitions étudiantes : épreuves manquantes par filière, niveau et UE' },
+  { id: 'students', label: 'Étudiants', icon: 'users', group: 'Suivi des étudiants', desc: 'Comptes inscrits et exports par faculté / filière' },
+  { id: 'results', label: 'Résultats', icon: 'trophy', group: 'Suivi des étudiants', desc: 'Notes par évaluation et procès-verbaux' },
+  { id: 'rankings', label: 'Classements', icon: 'trophy', group: 'Suivi des étudiants', desc: 'Classements par salle (filière + niveau) et exports' },
+  { id: 'resources', label: 'Ressources', icon: 'book', group: 'Partage & contact', desc: 'Modération des documents partagés par les étudiants' },
+  { id: 'messages', label: 'Messages', icon: 'chat', group: 'Partage & contact', desc: 'Suggestions et signalements des étudiants' },
+  { id: 'backups', label: 'Sauvegardes', icon: 'download', group: 'Outils', desc: 'Copies de sécurité de la base SQLite' },
+  { id: 'smtp', label: 'Paramètres SMTP', icon: 'settings', group: 'Outils', desc: 'Service email de récupération de mot de passe' }
 ];
 
 const NIVEAUX_DEFAULT = ['L1', 'L2', 'L3', 'M1', 'M2'];
@@ -2085,7 +2085,7 @@ export default function AdminPanel() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 flex">
       {/* ── Barre latérale (desktop) ── */}
-      <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-slate-900 border-r border-slate-800 sticky top-0 h-screen">
+      <aside className="hidden lg:flex flex-col w-72 shrink-0 bg-slate-900 border-r border-slate-800 sticky top-0 h-screen">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-800">
           <BrandLogo size={40} />
           <div className="min-w-0">
@@ -2094,20 +2094,28 @@ export default function AdminPanel() {
           </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {SECTIONS.map(sec => (
-            <button
-              key={sec.id}
-              onClick={() => setActiveSection(sec.id)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeSection === sec.id
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              <Icon name={sec.icon} size={16} />
-              {sec.label}
-            </button>
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+          {SECTIONS.map((sec, index) => (
+            <div key={sec.id}>
+              {(index === 0 || SECTIONS[index - 1].group !== sec.group) && (
+                <p className="px-3 pt-4 pb-2 text-[10px] font-black uppercase tracking-widest text-slate-500">
+                  {sec.group}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveSection(sec.id)}
+                aria-current={activeSection === sec.id ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-xs font-bold text-left transition ${
+                  activeSection === sec.id
+                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                <Icon name={sec.icon} size={17} />
+                {sec.label}
+              </button>
+            </div>
           ))}
         </nav>
 
@@ -2162,23 +2170,36 @@ export default function AdminPanel() {
           </div>
         </header>
 
-        {/* Onglets mobiles */}
-        <nav className="lg:hidden sticky top-0 z-30 bg-slate-900 border-b border-slate-800 overflow-x-auto flex gap-1 px-3 py-2">
-          {SECTIONS.map(sec => (
-            <button
-              key={sec.id}
-              onClick={() => setActiveSection(sec.id)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-                activeSection === sec.id
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
-              }`}
-            >
-              <Icon name={sec.icon} size={14} />
-              {sec.label}
-            </button>
-          ))}
-        </nav>
+        {/* Onglets mobiles : défilement horizontal, espacement et section courante */}
+        <div className="lg:hidden sticky top-0 z-30 bg-slate-900 border-b border-slate-800">
+          <nav
+            aria-label="Sections de l'administration"
+            className="overflow-x-auto flex gap-2 px-4 py-3"
+          >
+            {SECTIONS.map(sec => (
+              <button
+                key={sec.id}
+                onClick={() => setActiveSection(sec.id)}
+                aria-current={activeSection === sec.id ? 'page' : undefined}
+                className={`flex shrink-0 items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+                  activeSection === sec.id
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+                }`}
+              >
+                <Icon name={sec.icon} size={15} />
+                {sec.label}
+              </button>
+            ))}
+          </nav>
+          <div className="px-4 pb-3 flex items-center gap-2">
+            <Icon name={currentSection.icon} size={16} className="text-blue-400" />
+            <div className="min-w-0">
+              <p className="text-sm font-black text-white truncate">{currentSection.label}</p>
+              <p className="text-[11px] text-slate-500 truncate">{currentSection.desc}</p>
+            </div>
+          </div>
+        </div>
 
         {/* En-tête desktop */}
         <header className="hidden lg:flex items-center justify-between px-8 py-6 border-b border-slate-800">
@@ -2209,7 +2230,7 @@ export default function AdminPanel() {
           </div>
         </header>
 
-        <main className="p-4 lg:p-8 max-w-6xl">
+        <main className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
           {/* ════════════ VUE D'ENSEMBLE ════════════ */}
           {activeSection === 'overview' && (
             <div className="space-y-6">

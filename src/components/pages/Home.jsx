@@ -65,6 +65,25 @@ export default function Home() {
         <div className="absolute -top-24 -right-24 w-72 h-72 bg-blue-600/20 rounded-full blur-3xl" aria-hidden="true" />
         <div className="absolute -bottom-32 -left-24 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl" aria-hidden="true" />
 
+        {/* Icons flottants discrets sur les bords : livres, réflexion, examen, QCM, idée. */}
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          {[
+            { icon: 'book', pos: 'top-[17%] left-[2%] sm:left-[4%] lg:left-[5%]' },
+            { icon: 'search', pos: 'top-[29%] right-[2%] sm:right-[5%] lg:right-[6%]' },
+            { icon: 'document', pos: 'top-[56%] left-[2%] sm:left-[6%] lg:left-[8%]' },
+            { icon: 'list', pos: 'top-[64%] right-[2%] sm:right-[6%] lg:right-[8%]' },
+            { icon: 'lightbulb', pos: 'top-[11%] right-[9%] sm:right-[12%] lg:right-[13%]' }
+          ].map((item, index) => (
+            <span
+              key={item.icon}
+              className={`qcm-soft-float absolute flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/50 bg-slate-900/50 text-slate-300/60 backdrop-blur-sm sm:h-9 sm:w-9 sm:rounded-xl lg:h-10 lg:w-10 lg:text-slate-300/70 ${item.pos}`}
+              style={{ animationDelay: `${index * 0.45}s` }}
+            >
+              <Icon name={item.icon} size={15} />
+            </span>
+          ))}
+        </div>
+
         <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-16 sm:pt-16 sm:pb-24 text-center">
           <span className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold px-4 py-1.5 rounded-full">
             <Icon name="graduation" size={14} />
@@ -82,6 +101,16 @@ export default function Home() {
             Passez vos évaluations officielles en ligne : questions chronométrées, corrections
             détaillées, rattrapages garantis et emploi du temps public.
           </p>
+
+          {/* Repère animé : QCM et examens à venir, sans changer la palette. */}
+          <div className="qcm-soft-float mt-5 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1.5 text-xs font-bold text-blue-300">
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="qcm-soft-pulse absolute inline-flex h-full w-full rounded-full bg-blue-400" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-400" />
+            </span>
+            <Icon name="calendar" size={14} />
+            QCM & examens à venir
+          </div>
 
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 mt-8">
             {user ? (
@@ -152,7 +181,7 @@ export default function Home() {
       </section>
 
       {/* ── Soutien à la plateforme ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-10" aria-label="Soutenir QCM App">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10" aria-label="Soutenir QCM App">
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center gap-4 md:gap-7">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-500/15 border border-indigo-400/20 text-indigo-400 flex items-center justify-center shrink-0">
             <Icon name="heart" size={26} />
@@ -171,7 +200,7 @@ export default function Home() {
       </section>
 
       {/* ── Statistiques en direct ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-10 relative z-10" aria-label="Statistiques du portail">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10 relative z-10" aria-label="Statistiques du portail">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {statCards.map(s => (
             <div
@@ -193,7 +222,7 @@ export default function Home() {
       </section>
 
       {/* ── IA & documents : ce que beaucoup d'étudiants ignorent ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14" aria-label="Tuteur IA et partage de cours">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14" aria-label="Tuteur IA et partage de cours">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="relative overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-indigo-950 border border-blue-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-blue-600/20 rounded-full blur-3xl" aria-hidden="true" />
@@ -256,7 +285,7 @@ export default function Home() {
       {!user && (
         <>
           {/* ── Fonctionnalités ── */}
-          <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14">
             <div className="text-center mb-4 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-black text-white">Ce que le portail vous offre</h2>
               <p className="text-xs text-slate-400 mt-1">Tout ce qu'il faut pour évaluer et être évalué sereinement</p>
@@ -287,7 +316,7 @@ export default function Home() {
           </section>
 
           {/* ── Comment ça marche ── */}
-          <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14">
             <div className="text-center mb-4 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-black text-white">Comment ça marche ?</h2>
               <p className="text-xs text-slate-400 mt-1">Trois étapes, et vous êtes prêt</p>
@@ -317,7 +346,7 @@ export default function Home() {
       )}
 
       {/* ── Appel à l'action final ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14 mb-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14 mb-6">
         <div className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-7 sm:p-10 md:p-14 text-center">
           <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/10 rounded-full blur-3xl" aria-hidden="true" />
           <div className="relative">

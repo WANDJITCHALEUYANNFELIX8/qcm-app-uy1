@@ -15,7 +15,7 @@ export default function ContactPage() {
 
   return (
     <div className="flex-1 bg-slate-950">
-      <div className="max-w-3xl mx-auto px-4 py-10">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <div className="mb-6">
           <h1 className="text-2xl font-black text-white">Contacter l'administration</h1>
           <p className="text-xs text-slate-400 mt-1">

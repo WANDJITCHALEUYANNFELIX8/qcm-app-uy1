@@ -122,7 +122,7 @@ export default function App() {
           element={<RequireStudent><Layout><StudentResources /></Layout></RequireStudent>}
         />
 
-        {/* Générateur d'exercices (Mathématiques L1 → M1, contrôlé serveur) */}
+        {/* Générateur d'exercices (Mathématiques/Physique L1 → M2, toutes filières dès L3, contrôlé serveur) */}
         <Route
           path="/exercises"
           element={<RequireStudent><Layout><ExerciseGenerator /></Layout></RequireStudent>}

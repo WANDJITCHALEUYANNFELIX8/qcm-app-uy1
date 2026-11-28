@@ -652,7 +652,7 @@ export default function QuizSession() {
     const participation = leaderboard.length;
     return (
       <div className="min-h-screen bg-slate-950 py-10 px-4">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-8 text-center mb-5 shadow-lg shadow-blue-600/20">
             <h1 className="text-2xl font-black mb-1">Epreuve terminee</h1>
             <p className="opacity-80 mb-4 text-sm">{safeName}</p>
