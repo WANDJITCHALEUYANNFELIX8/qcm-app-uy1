@@ -37,6 +37,7 @@ export default function Navbar() {
   const [showProfile, setShowProfile] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiInitialMessage, setAiInitialMessage] = useState('');
+  const [aiPulseKey, setAiPulseKey] = useState(0);
   const [guideOpen, setGuideOpen] = useState(false);
   const userMenuRef = useRef(null);
   const identity = user?.id || user?.email || '';
@@ -105,6 +106,7 @@ export default function Navbar() {
     setMobileOpen(false);
     setAiInitialMessage(String(message || ''));
     setAiOpen(true);
+    setAiPulseKey(k => k + 1);
   }, [setUserMenuOpen, setMobileOpen, setAiInitialMessage, setAiOpen]);
 
   const openGuide = () => {
@@ -290,6 +292,19 @@ export default function Navbar() {
               <Icon name="chat" size={17} />
               <span className="hidden lg:inline">Chaîne WhatsApp</span>
             </a>
+            {user && (
+              <button
+                type="button"
+                onClick={() => openAi()}
+                aria-label="Ouvrir le tuteur IA"
+                title="Tuteur IA"
+                className="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
+              >
+                <span key={aiPulseKey} className={aiPulseKey ? 'qcm-spark-in' : ''}>
+                  <Icon name="sparkles" size={17} />
+                </span>
+              </button>
+            )}
             {user && <NotificationBell />}
             {user ? (
               <div className="relative" ref={userMenuRef}>
