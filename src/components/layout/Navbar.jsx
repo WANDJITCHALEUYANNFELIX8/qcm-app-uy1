@@ -140,27 +140,32 @@ export default function Navbar() {
     pathway.maths || pathway.physics || pathway.l3plus
   );
 
+  // Navigation classée par familles : Portail / Études / Aide.
+  const navGroupOrder = ['portail', 'etudes', 'aide'];
   const links = [
-    { to: '/', label: 'Accueil', end: true },
-    { to: '/schedule', label: 'Planning' },
+    { to: '/', label: 'Accueil', icon: 'home', group: 'portail', end: true },
+    { to: '/schedule', label: 'Planning', icon: 'calendar', group: 'etudes' },
     ...(user
       ? [
-          ...(canGenerateExercises ? [{ to: '/exercises', label: 'Exercices' }] : []),
-          { to: '/ues', label: 'UE', highlight: true },
-          { to: '/resources', label: 'Ressources' },
-          { to: '/contact', label: 'Contact' },
-          { to: '/dashboard', label: 'Mon espace' }
+          { to: '/dashboard', label: 'Mon espace', icon: 'graduation', group: 'portail' },
+          { to: '/ues', label: 'UE', icon: 'book', highlight: true, group: 'etudes' },
+          ...(canGenerateExercises ? [{ to: '/exercises', label: 'Exercices', icon: 'sparkles', group: 'etudes' }] : []),
+          { to: '/resources', label: 'Ressources', icon: 'document', group: 'aide' },
+          { to: '/contact', label: 'Contact', icon: 'mail', group: 'aide' }
         ]
       : [])
   ];
+  const navGroups = navGroupOrder
+    .map(id => links.filter(l => l.group === id))
+    .filter(items => items.length > 0);
 
   const bottomLinks = user
     ? [
         { to: '/', label: 'Accueil', icon: 'home', end: true },
-        { to: '/ues', label: 'UE', icon: 'book' },
         { to: '/schedule', label: 'Planning', icon: 'calendar' },
-        { action: 'ai', label: 'Tuteur IA', icon: 'sparkles' },
-        { to: '/dashboard', label: 'Espace', icon: 'graduation' }
+        { to: '/ues', label: 'UE', icon: 'book' },
+        { to: '/dashboard', label: 'Espace', icon: 'graduation' },
+        { action: 'ai', label: 'Tuteur IA', icon: 'sparkles' }
       ]
     : [
         { to: '/', label: 'Accueil', icon: 'home', end: true },
@@ -204,36 +209,46 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* ── Liens desktop ── */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="Navigation principale">
-            {links.map(l => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                className={({ isActive }) => l.highlight
-                  ? `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border transition ${
-                      isActive
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/25'
-                        : 'bg-emerald-600/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-600/25'
-                    }`
-                  : desktopLinkClass({ isActive })
-              }
-              >
-                {l.highlight && <Icon name="book" size={13} />}
-                {l.label}
-              </NavLink>
+          {/* ── Liens desktop classés par familles ── */}
+          <nav className="hidden md:flex items-center" aria-label="Navigation principale">
+            {navGroups.map((items, index) => (
+              <div key={navGroupOrder[index]} className="flex items-center gap-1">
+                {index > 0 && (
+                  <span className="mx-1.5 h-5 w-px bg-slate-700/70" aria-hidden="true" />
+                )}
+                {items.map(l => (
+                  <NavLink
+                    key={l.to}
+                    to={l.to}
+                    end={l.end}
+                    className={({ isActive }) => l.highlight
+                      ? `inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border transition ${
+                          isActive
+                            ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/25'
+                            : 'bg-emerald-600/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-600/25'
+                        }`
+                      : desktopLinkClass({ isActive })
+                  }
+                  >
+                    <Icon name={l.icon} size={13} />
+                    <span>{l.label}</span>
+                  </NavLink>
+                ))}
+              </div>
             ))}
             {user && (
-              <button
-                type="button"
-                onClick={openAi}
-                title="Ouvrir le tuteur IA"
-                className="ml-1 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
-              >
-                <Icon name="sparkles" size={14} />
-                <span className="hidden xl:inline">Tuteur IA</span>
-              </button>
+              <>
+                <span className="mx-1.5 h-5 w-px bg-slate-700/70" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={openAi}
+                  title="Ouvrir le tuteur IA"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
+                >
+                  <Icon name="sparkles" size={14} />
+                  <span className="hidden xl:inline">Tuteur IA</span>
+                </button>
+              </>
             )}
           </nav>
 

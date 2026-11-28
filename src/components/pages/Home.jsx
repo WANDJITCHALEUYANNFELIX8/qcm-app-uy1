@@ -65,6 +65,25 @@ export default function Home() {
         <div className="absolute -top-24 -right-24 w-72 h-72 bg-blue-600/20 rounded-full blur-3xl" aria-hidden="true" />
         <div className="absolute -bottom-32 -left-24 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl" aria-hidden="true" />
 
+        {/* Icons flottants discrets sur les bords : livres, réflexion, examen, QCM, idée. */}
+        <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true">
+          {[
+            { icon: 'book', top: '20%', left: '5%' },
+            { icon: 'search', top: '30%', right: '6%' },
+            { icon: 'document', top: '54%', left: '8%' },
+            { icon: 'list', top: '62%', right: '8%' },
+            { icon: 'lightbulb', top: '14%', right: '13%' }
+          ].map((item, index) => (
+            <span
+              key={item.icon}
+              className="qcm-soft-float absolute flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700/50 bg-slate-900/50 text-slate-300/70 backdrop-blur-sm"
+              style={{ top: item.top, left: item.left, right: item.right, animationDelay: `${index * 0.45}s` }}
+            >
+              <Icon name={item.icon} size={18} />
+            </span>
+          ))}
+        </div>
+
         <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-16 sm:pt-16 sm:pb-24 text-center">
           <span className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold px-4 py-1.5 rounded-full">
             <Icon name="graduation" size={14} />
