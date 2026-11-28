@@ -384,7 +384,7 @@ export default function ReviewSession() {
 
     return (
         <div className="min-h-screen bg-slate-950 py-10 px-4">
-            <div className="max-w-3xl mx-auto">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                     <Link to="/dashboard" className="text-blue-400 hover:text-blue-300 font-bold text-xs flex items-center gap-1.5 mb-2 transition">
                         <Icon name="arrow-left" size={14} />

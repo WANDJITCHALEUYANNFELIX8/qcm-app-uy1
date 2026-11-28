@@ -171,7 +171,7 @@ export default function Navbar() {
       ];
 
   const desktopLinkClass = ({ isActive }) =>
-    `text-xs font-bold px-3 py-2 rounded-xl transition ${
+    `text-sm font-semibold px-4 py-2.5 rounded-xl transition ${
       isActive
         ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
         : 'text-slate-300 hover:text-white hover:bg-slate-800'
@@ -189,7 +189,7 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-4">
           {/* ── Marque ── */}
           <Link to="/" className="flex items-center gap-3 shrink-0">
             <BrandLogo size={40} className="shadow-md shadow-blue-500/20" />
@@ -205,14 +205,14 @@ export default function Navbar() {
           </Link>
 
           {/* ── Liens desktop ── */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="Navigation principale">
+          <nav className="hidden md:flex items-center gap-2" aria-label="Navigation principale">
             {links.map(l => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 end={l.end}
                 className={({ isActive }) => l.highlight
-                  ? `inline-flex items-center gap-1.5 text-xs font-black px-3 py-2 rounded-xl border transition ${
+                  ? `inline-flex items-center gap-2 text-sm font-bold px-4 py-2.5 rounded-xl border transition ${
                       isActive
                         ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/25'
                         : 'bg-emerald-600/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-600/25'
@@ -229,7 +229,7 @@ export default function Navbar() {
                 type="button"
                 onClick={openAi}
                 title="Ouvrir le tuteur IA"
-                className="ml-1 inline-flex items-center gap-1.5 text-xs font-black px-3 py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
+                className="ml-2 inline-flex items-center gap-2 text-sm font-bold px-4 py-2.5 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 transition"
               >
                 <Icon name="sparkles" size={14} />
                 <span className="hidden xl:inline">Tuteur IA</span>
@@ -604,7 +604,7 @@ export default function Navbar() {
                   key="ai"
                   type="button"
                   onClick={openAi}
-                  className="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 text-[9px] sm:text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-blue-300"
+                  className="flex flex-col items-center justify-center gap-1.5 py-3 px-0.5 text-[11px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-blue-300"
                 >
                   <Icon name={item.icon} size={18} />
                   {item.label}
@@ -618,7 +618,7 @@ export default function Navbar() {
                   href={APK_DOWNLOAD_URL}
                   download="QCM App.apk"
                   aria-label="Télécharger l'application Android"
-                  className="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 text-[9px] sm:text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-indigo-300"
+                  className="flex flex-col items-center justify-center gap-1.5 py-3 px-0.5 text-[11px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 text-indigo-300"
                 >
                   <Icon name={item.icon} size={18} />
                   {item.label}
@@ -631,7 +631,7 @@ export default function Navbar() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 text-[9px] sm:text-[10px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 ${
+                  `flex flex-col items-center justify-center gap-1.5 py-3 px-0.5 text-[11px] font-bold leading-tight text-center transition active:bg-slate-800 min-w-0 ${
                     isActive ? 'text-blue-300' : 'text-slate-400'
                   }`
                 }

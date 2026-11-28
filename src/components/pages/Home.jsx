@@ -152,7 +152,7 @@ export default function Home() {
       </section>
 
       {/* ── Soutien à la plateforme ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-10" aria-label="Soutenir QCM App">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10" aria-label="Soutenir QCM App">
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center gap-4 md:gap-7">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-500/15 border border-indigo-400/20 text-indigo-400 flex items-center justify-center shrink-0">
             <Icon name="heart" size={26} />
@@ -171,7 +171,7 @@ export default function Home() {
       </section>
 
       {/* ── Statistiques en direct ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-10 relative z-10" aria-label="Statistiques du portail">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10 relative z-10" aria-label="Statistiques du portail">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {statCards.map(s => (
             <div
@@ -193,7 +193,7 @@ export default function Home() {
       </section>
 
       {/* ── IA & documents : ce que beaucoup d'étudiants ignorent ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14" aria-label="Tuteur IA et partage de cours">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14" aria-label="Tuteur IA et partage de cours">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="relative overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-indigo-950 border border-blue-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-blue-600/20 rounded-full blur-3xl" aria-hidden="true" />
@@ -256,7 +256,7 @@ export default function Home() {
       {!user && (
         <>
           {/* ── Fonctionnalités ── */}
-          <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14">
             <div className="text-center mb-4 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-black text-white">Ce que le portail vous offre</h2>
               <p className="text-xs text-slate-400 mt-1">Tout ce qu'il faut pour évaluer et être évalué sereinement</p>
@@ -287,7 +287,7 @@ export default function Home() {
           </section>
 
           {/* ── Comment ça marche ── */}
-          <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14">
             <div className="text-center mb-4 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-black text-white">Comment ça marche ?</h2>
               <p className="text-xs text-slate-400 mt-1">Trois étapes, et vous êtes prêt</p>
@@ -317,7 +317,7 @@ export default function Home() {
       )}
 
       {/* ── Appel à l'action final ── */}
-      <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-14 mb-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14 mb-6">
         <div className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-7 sm:p-10 md:p-14 text-center">
           <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/10 rounded-full blur-3xl" aria-hidden="true" />
           <div className="relative">

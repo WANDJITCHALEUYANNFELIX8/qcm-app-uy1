@@ -386,7 +386,7 @@ export default function StudentDashboard() {
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 pb-28 md:pb-16">
       {/* ── Main Content ── */}
-      <main className="max-w-6xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-8">
         {/* ── Bandeau Profil & Filière Cadenassée (Point 3) ── */}
         <div className="bg-gradient-to-r from-blue-900/60 via-indigo-900/50 to-slate-900 border border-blue-500/20 rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
@@ -521,6 +521,31 @@ export default function StudentDashboard() {
           </div>
         </div>
 
+        {/* ── Navigation rapide : toutes les sections restent sur la page ── */}
+        <nav
+          aria-label="Sections de mon espace"
+          className="sticky top-[72px] z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 bg-slate-900/95 backdrop-blur-md border-y border-slate-800"
+        >
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {[
+              { id: 'dashboard-evaluations', label: 'Évaluations', icon: 'calendar' },
+              { id: 'dashboard-outils', label: 'Outils', icon: 'lightbulb' },
+              { id: 'dashboard-ues', label: 'Mes UE', icon: 'book' },
+              { id: 'dashboard-demandes', label: 'Demandes', icon: 'send' },
+              { id: 'dashboard-classement', label: 'Classement', icon: 'trophy' }
+            ].map(section => (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className="inline-flex shrink-0 items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 bg-slate-800/60 border border-slate-700 hover:text-white hover:bg-slate-800 transition"
+              >
+                <Icon name={section.icon} size={14} />
+                {section.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         {/* ── Avertissement & Alerte Prochain Quizz (Point 4) ── */}
         {nextQuiz && (
           <div className="bg-amber-950/40 border border-amber-500/30 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -577,7 +602,7 @@ export default function StudentDashboard() {
 
         {/* ── Seuls les QCM en cours et à venir sont mis en avant ici ── */}
         {highlightedQuizzes.length > 0 && (
-          <div className="bg-slate-800/50 border border-emerald-700/40 rounded-3xl p-4 sm:p-6 space-y-4">
+          <div id="dashboard-evaluations" className="scroll-mt-32 bg-slate-800/50 border border-emerald-700/40 rounded-3xl p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -596,7 +621,7 @@ export default function StudentDashboard() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {highlightedQuizzes.map(q => {
                 const ueLabel = q.ueLabel || (availableUes.find(u => String(u.id).toUpperCase() === String(q.ue).toUpperCase())?.label || '');
                 const isUpcoming = q.launchTime > now;
@@ -661,7 +686,7 @@ export default function StudentDashboard() {
 
 
         {/* ── Outils secondaires (repliables sur mobile) ── */}
-        <div className="bg-slate-800/30 border border-slate-700/50 rounded-2xl p-4 sm:p-5">
+        <div id="dashboard-outils" className="scroll-mt-32 bg-slate-800/30 border border-slate-700/50 rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-black text-white flex items-center gap-2">
@@ -676,7 +701,7 @@ export default function StudentDashboard() {
           </div>
           {showMoreTools && (
             <div className="mt-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="bg-gradient-to-br from-blue-950/70 to-slate-900 border border-blue-700/40 rounded-2xl p-5 flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <span className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 flex items-center justify-center shrink-0">
@@ -802,7 +827,7 @@ export default function StudentDashboard() {
         )}
 
         {/* ── Section UEs et Démarrage rapide ── */}
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
+        <div id="dashboard-ues" className="scroll-mt-32 bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -830,7 +855,7 @@ export default function StudentDashboard() {
               Aucune unité d'enseignement enregistrée pour {filiere} en {selectedNiveau} ({semesterLabel.toLowerCase()}).
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
               {semesterUes.map(ue => {
                 const { quiz, state } = getQuizState(ue.id);
                 const ueTests = quizzesByUe.get(String(ue.id).toUpperCase()) || [];
@@ -988,7 +1013,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* ── Demandes de QCM & parrainage ── */}
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6 space-y-4">
+        <div id="dashboard-demandes" className="scroll-mt-32 bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -1027,7 +1052,7 @@ export default function StudentDashboard() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
                 Votre lien de parrainage
@@ -1145,7 +1170,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* ── Classement de ma salle (chargé uniquement après clic) ── */}
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
+        <div id="dashboard-classement" className="scroll-mt-32 bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">

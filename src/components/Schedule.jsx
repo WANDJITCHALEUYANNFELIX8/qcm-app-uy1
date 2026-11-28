@@ -233,7 +233,7 @@ export default function Schedule() {
 
   return (
     <div className="flex-1 bg-slate-950 p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
         <div className="flex items-center justify-between flex-wrap gap-2">
           {user ? (
             <Link to="/dashboard" className="text-blue-400 hover:text-blue-300 text-xs font-bold flex items-center gap-1.5 transition">
