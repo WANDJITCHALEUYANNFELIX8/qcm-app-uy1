@@ -15,6 +15,7 @@ import ScrollToTop from './components/ScrollToTop';
 import OfflineBanner from './components/ui/OfflineBanner';
 import UpdateBanner from './components/ui/UpdateBanner';
 import OfflineDataBanner from './components/ui/OfflineDataBanner';
+import ScrollProgress from './components/ui/ScrollProgress.jsx';
 import Home from './components/pages/Home';
 import UeCatalog from './components/pages/UeCatalog';
 import UeDetail from './components/pages/UeDetail';
@@ -65,6 +66,7 @@ function Layout({ children }) {
       <OfflineBanner />
       <OfflineDataBanner />
       <UpdateBanner />
+      <ScrollProgress />
       <Navbar />
       <div className="flex-1 flex flex-col">{children}</div>
       <Footer />

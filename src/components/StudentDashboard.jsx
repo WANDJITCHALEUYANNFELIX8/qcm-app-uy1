@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { getCurrentUser } from '../services/authService';
 import ContactAdmin from './ContactAdmin';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
+import { EmptyState } from './ui/Feedback.jsx';
 import { pathwayFor } from '../utils/studentProfile.js';
 import { isHighlighted, quizStatus } from '../utils/ueCatalog.js';
 
@@ -381,6 +382,40 @@ export default function StudentDashboard() {
     });
   };
 
+  // Progression calculée uniquement à partir des copies corrigées de l'étudiant.
+  const progressionUes = useMemo(() => {
+    const grouped = new Map();
+    myResults.forEach((result) => {
+      const code = String(result.ue || result.quizId || 'UE').trim().toUpperCase();
+      const entry = grouped.get(code) || { code, earned: 0, total: 0, attempts: 0, wrong: new Map() };
+      entry.earned += Number(result.score) || 0;
+      entry.total += Number(result.total) || 0;
+      entry.attempts += 1;
+      (Array.isArray(result.answers) ? result.answers : []).forEach((answer) => {
+        if (answer?.isOk) return;
+        const tags = String(answer.tags || '').split(/[;,]/).map(tag => tag.trim()).filter(Boolean);
+        const topic = tags[0] || String(answer.question || answer.questionId || 'Question').slice(0, 60);
+        entry.wrong.set(topic, (entry.wrong.get(topic) || 0) + 1);
+      });
+      grouped.set(code, entry);
+    });
+
+    return [...grouped.values()]
+      .map(entry => ({
+        ...entry,
+        mastery: entry.total ? Math.round((entry.earned / entry.total) * 100) : 0,
+        weak: [...entry.wrong.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+          .map(([topic, count]) => ({ topic, count }))
+      }))
+      .sort((a, b) => a.mastery - b.mastery)
+      .slice(0, 4);
+  }, [myResults]);
+
+  const weakestUe = progressionUes[0] || null;
+  const weakFocus = weakestUe?.weak?.[0]?.topic || '';
+
   if (!currentUser) return null;
 
   return (
@@ -509,6 +544,79 @@ export default function StudentDashboard() {
           </div>
         </section>
 
+        {/* ── Progression par UE et recommandation ciblée ── */}
+        <section id="dashboard-progression" aria-label="Ma progression" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-600/15 text-indigo-300">
+                <Icon name="chart" size={17} />
+              </span>
+              <div>
+                <h2 className="text-sm font-black text-white">Ma progression</h2>
+                <p className="text-[11px] text-slate-400">Calculée à partir de vos copies corrigées.</p>
+              </div>
+            </div>
+            <span className="text-[11px] font-bold text-slate-400">{myResults.length} copie(s) analysée(s)</span>
+          </div>
+
+          {progressionUes.length === 0 ? (
+            <div className="mt-4">
+              <EmptyState
+                icon="chart"
+                title="Pas encore de progression"
+                description="Passez votre premier QCM pour voir apparaître votre maîtrise par UE et des exercices ciblés."
+              />
+            </div>
+          ) : (
+            <>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {progressionUes.map(entry => (
+                  <div key={entry.code} className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-black text-white">{entry.code}</span>
+                      <span className={`text-xs font-black ${entry.mastery >= 70 ? 'text-emerald-300' : entry.mastery >= 50 ? 'text-blue-300' : 'text-amber-300'}`}>
+                        {entry.mastery}%
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${entry.mastery >= 70 ? 'bg-emerald-500' : entry.mastery >= 50 ? 'bg-blue-500' : 'bg-amber-500'}`}
+                        style={{ width: `${entry.mastery}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-[11px] text-slate-400">
+                      {entry.attempts} épreuve(s) · {entry.earned}/{entry.total} bonnes réponses
+                      {entry.weak[0] && <> · à travailler : <span className="text-slate-200">{entry.weak[0].topic}</span></>}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-blue-700/40 bg-blue-950/25 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-blue-300">
+                    <Icon name="sparkles" size={13} />
+                    Recommandation
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                    {weakFocus
+                      ? `Vos erreurs sont concentrées sur « ${weakFocus} » en ${weakestUe.code}. Générez 5 exercices ciblés pour vous entraîner.`
+                      : `Votre UE la plus fragile est ${weakestUe.code}. Générez 5 exercices pour vous entraîner avant la prochaine épreuve.`}
+                  </p>
+                  <p className="mt-1 text-[10px] text-slate-500">Entraînement hors épreuve : le déroulé du QCM reste inchangé.</p>
+                </div>
+                <Link
+                  to={`/exercises?ue=${encodeURIComponent(weakestUe.code)}${weakFocus ? `&focus=${encodeURIComponent(weakFocus)}` : ''}`}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-blue-500"
+                >
+                  <Icon name="lightbulb" size={14} />
+                  5 exercices ciblés
+                </Link>
+              </div>
+            </>
+          )}
+        </section>
+
         {/* ── Parcours Tuteur IA (maths, physique, L3 et au-delà) ── */}
         {pathway.highlighted && (
           <div className="rounded-3xl border border-indigo-700/50 bg-gradient-to-r from-indigo-950/70 via-slate-900 to-blue-950/60 p-5 sm:p-6 shadow-lg">
@@ -593,6 +701,7 @@ export default function StudentDashboard() {
         >
           <div className="flex items-center gap-2 overflow-x-auto">
             {[
+              { id: 'dashboard-progression', label: 'Progression', icon: 'chart' },
               { id: 'dashboard-evaluations', label: 'Évaluations', icon: 'calendar' },
               { id: 'dashboard-outils', label: 'Outils', icon: 'lightbulb' },
               { id: 'dashboard-ues', label: 'Mes UE', icon: 'book' },
