@@ -5,6 +5,7 @@
    deviennent explicites. Aucune couleur d'interface n'est changée. */
 @theme {
   --font-sans: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Nunito", "Inter", "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-2xs: 0.6875rem;   /* 11 px */
@@ -40,6 +41,17 @@
   body {
     @apply bg-canvas text-ink-soft font-sans antialiased;
   }
+
+  /* Nunito uniquement sur les titres : le texte courant reste en Inter. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
 }
 
 @layer components {
@@ -57,6 +69,11 @@
 
   .text-label {
     @apply text-2xs font-bold uppercase tracking-wider text-ink-muted;
+  }
+
+  .text-subtitle {
+    font-family: var(--font-display);
+    @apply text-sm font-semibold text-ink-muted;
   }
 }
 

@@ -488,7 +488,7 @@ export default function StudentDashboard() {
               </span>
               <div>
                 <h2 className="text-sm font-black text-white">À faire aujourd'hui</h2>
-                <p className="text-[11px] text-slate-400">
+                <p className="font-display text-[11px] text-slate-400">
                   {now
                     ? new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(now))
                     : "Aujourd'hui"}
@@ -553,7 +553,7 @@ export default function StudentDashboard() {
               </span>
               <div>
                 <h2 className="text-sm font-black text-white">Ma progression</h2>
-                <p className="text-[11px] text-slate-400">Calculée à partir de vos copies corrigées.</p>
+                <p className="font-display text-[11px] text-slate-400">Calculée à partir de vos copies corrigées.</p>
               </div>
             </div>
             <span className="text-[11px] font-bold text-slate-400">{myResults.length} copie(s) analysée(s)</span>

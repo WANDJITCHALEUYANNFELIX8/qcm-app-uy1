@@ -26,7 +26,7 @@ export default function UiKit() {
         <header>
           <p className="text-label">Design system</p>
           <h1 className="mt-1 text-display font-black tracking-tight text-ink">UI Kit</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-1 max-w-2xl font-display text-sm text-ink-muted">
             Aperçu des tokens et variantes. Les teintes sont celles du projet : seuls les rôles, la typo et le rythme sont formalisés.
           </p>
           <div className="mt-3">
@@ -46,8 +46,9 @@ export default function UiKit() {
             <p className="text-2xs font-bold text-ink-muted">11 px · étiquette</p>
             <p className="text-xs font-bold text-ink-soft">12 px · légende</p>
             <p className="text-sm text-ink-soft">14 px · texte courant</p>
-            <p className="text-base text-ink">16 px · corps</p>
-            <p className="text-title font-black text-ink">20 px · titre de carte</p>
+            <p className="text-base text-ink">16 px · corps · Inter</p>
+            <p className="text-title font-black text-ink">Nunito · titre de carte</p>
+            <p className="text-subtitle">Nunito · sous-titre</p>
             <p className="font-mono text-sm font-bold text-blue-300">128:45 · JetBrains Mono</p>
           </div>
         </Card>
