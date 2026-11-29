@@ -1,8 +1,146 @@
 @import "tailwindcss";
 
+/* ── Design tokens (Figma-like) ───────────────────────────────────────
+   Les teintes restent celles du projet : seuls les rôles et les noms
+   deviennent explicites. Aucune couleur d'interface n'est changée. */
+@theme {
+  --font-sans: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Nunito", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-2xs: 0.6875rem;   /* 11 px */
+  --text-title: 1.25rem;   /* 20 px */
+  --text-display: 2.25rem; /* 36 px */
+
+  --radius-control: 0.5rem; /* 8 px */
+  --radius-card: 1rem;      /* 16 px */
+  --radius-panel: 1.5rem;   /* 24 px */
+
+  --shadow-soft: 0 1px 2px rgb(2 6 23 / 0.55);
+  --shadow-lift: 0 10px 30px rgb(2 6 23 / 0.55);
+
+  --color-canvas: #020617;      /* slate-950 */
+  --color-surface: #0f172a;     /* slate-900 */
+  --color-elevated: #1e293b;    /* slate-800 */
+  --color-line: rgb(51 65 85 / 0.6); /* slate-700/60 */
+  --color-ink: #f8fafc;         /* slate-50 */
+  --color-ink-soft: #cbd5e1;    /* slate-300 */
+  --color-ink-muted: #94a3b8;   /* slate-400 */
+  --color-brand: #2563eb;       /* blue-600 */
+  --color-brand-soft: #3b82f6;  /* blue-500 */
+  --color-ok: #10b981;          /* emerald-500 */
+  --color-warn: #f59e0b;        /* amber-500 */
+  --color-danger: #f87171;      /* red-400 */
+}
+
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-gray-50 text-gray-800;
+    @apply bg-canvas text-ink-soft font-sans antialiased;
+  }
+
+  /* Nunito uniquement sur les titres : le texte courant reste en Inter. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-card border border-line bg-surface shadow-soft;
+  }
+
+  .panel-elevated {
+    @apply rounded-card border border-line bg-elevated shadow-soft;
+  }
+
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-soft/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+
+  .text-label {
+    @apply text-2xs font-bold uppercase tracking-wider text-ink-muted;
+  }
+
+  .text-subtitle {
+    font-family: var(--font-display);
+    @apply text-sm font-semibold text-ink-muted;
+  }
+
+  .hover-lift {
+    transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .rise-in {
+    animation: qcm-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0) * 35ms);
+  }
+
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(148 163 184 / 0.12), transparent);
+    animation: qcm-shimmer 1.6s infinite;
+  }
+
+  .modal-in {
+    animation: qcm-modal 240ms ease-out both;
+  }
+
+  .toast-in {
+    animation: qcm-toast 260ms ease-out both;
+  }
+}
+
+@keyframes qcm-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes qcm-shimmer {
+  to { transform: translateX(100%); }
+}
+
+@keyframes qcm-modal {
+  from { opacity: 0; transform: scale(0.98) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes qcm-toast {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .shimmer::after,
+  .modal-in,
+  .toast-in,
+  .hover-lift {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 }
 
@@ -141,4 +279,42 @@
 
 .ai-markdown .katex-display > .katex {
   white-space: normal;
+}
+
+/* ── Micro-animations douces (layout uniquement, palette inchangée) ────── */
+@keyframes qcm-soft-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes qcm-soft-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.78); }
+}
+
+@keyframes qcm-spark-in {
+  0% { opacity: 0.25; transform: scale(0.65) rotate(-18deg); }
+  35% { opacity: 1; transform: scale(1.25) rotate(8deg); }
+  70% { transform: scale(1.05) rotate(-3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.qcm-soft-float {
+  animation: qcm-soft-float 3.2s ease-in-out infinite;
+}
+
+.qcm-soft-pulse {
+  animation: qcm-soft-pulse 1.8s ease-in-out infinite;
+}
+
+.qcm-spark-in {
+  animation: qcm-spark-in 1.2s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qcm-soft-float,
+  .qcm-soft-pulse,
+  .qcm-spark-in {
+    animation: none;
+  }
 }

@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { getCurrentUser } from '../services/authService';
 import ContactAdmin from './ContactAdmin';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
+import { EmptyState } from './ui/Feedback.jsx';
 import { pathwayFor } from '../utils/studentProfile.js';
 import { isHighlighted, quizStatus } from '../utils/ueCatalog.js';
 
@@ -381,12 +382,46 @@ export default function StudentDashboard() {
     });
   };
 
+  // Progression calculée uniquement à partir des copies corrigées de l'étudiant.
+  const progressionUes = useMemo(() => {
+    const grouped = new Map();
+    myResults.forEach((result) => {
+      const code = String(result.ue || result.quizId || 'UE').trim().toUpperCase();
+      const entry = grouped.get(code) || { code, earned: 0, total: 0, attempts: 0, wrong: new Map() };
+      entry.earned += Number(result.score) || 0;
+      entry.total += Number(result.total) || 0;
+      entry.attempts += 1;
+      (Array.isArray(result.answers) ? result.answers : []).forEach((answer) => {
+        if (answer?.isOk) return;
+        const tags = String(answer.tags || '').split(/[;,]/).map(tag => tag.trim()).filter(Boolean);
+        const topic = tags[0] || String(answer.question || answer.questionId || 'Question').slice(0, 60);
+        entry.wrong.set(topic, (entry.wrong.get(topic) || 0) + 1);
+      });
+      grouped.set(code, entry);
+    });
+
+    return [...grouped.values()]
+      .map(entry => ({
+        ...entry,
+        mastery: entry.total ? Math.round((entry.earned / entry.total) * 100) : 0,
+        weak: [...entry.wrong.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+          .map(([topic, count]) => ({ topic, count }))
+      }))
+      .sort((a, b) => a.mastery - b.mastery)
+      .slice(0, 4);
+  }, [myResults]);
+
+  const weakestUe = progressionUes[0] || null;
+  const weakFocus = weakestUe?.weak?.[0]?.topic || '';
+
   if (!currentUser) return null;
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 pb-28 md:pb-16">
       {/* ── Main Content ── */}
-      <main className="max-w-6xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-8">
         {/* ── Bandeau Profil & Filière Cadenassée (Point 3) ── */}
         <div className="bg-gradient-to-r from-blue-900/60 via-indigo-900/50 to-slate-900 border border-blue-500/20 rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
@@ -443,6 +478,148 @@ export default function StudentDashboard() {
             </Link>
           </div>
         </div>
+
+        {/* ── À faire aujourd'hui : priorité visible dès l'ouverture ── */}
+        <section aria-label="À faire aujourd'hui" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-600/15 text-blue-300">
+                <Icon name="clock" size={17} />
+              </span>
+              <div>
+                <h2 className="text-sm font-black text-white">À faire aujourd'hui</h2>
+                <p className="font-display text-[11px] text-slate-400">
+                  {now
+                    ? new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(now))
+                    : "Aujourd'hui"}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1 text-[11px] font-bold text-slate-300">
+              {highlightedQuizzes.length} épreuve(s) à suivre
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Prochain QCM</p>
+              <p className="mt-1 truncate text-xs font-bold text-white">
+                {nextQuiz ? (nextQuiz.title || nextQuiz.ue || 'Évaluation') : 'Aucun QCM programmé'}
+              </p>
+              <p className="mt-1 text-[11px] text-blue-300">
+                {nextQuiz ? formatDate(nextQuiz.launchTime) : 'Consultez le planning'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">En cours / à venir</p>
+              <p className="mt-1 text-lg font-black text-white">{highlightedQuizzes.length}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">épreuves de votre semestre</p>
+            </div>
+            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Dernière copie</p>
+              <p className="mt-1 truncate text-xs font-bold text-white">
+                {myResults.length > 0 ? (myResults[0].quizTitle || myResults[0].ue || 'QCM corrigé') : 'Pas encore de copie'}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">{myResults.length} résultat(s) enregistré(s)</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              to="/schedule"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-blue-500"
+            >
+              <Icon name="calendar" size={14} />
+              Voir le planning
+            </Link>
+            {myResults.length > 0 && (
+              <Link
+                to={`/review/${myResults[0].quizId || myResults[0].ue}`}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/60 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-800"
+              >
+                <Icon name="eye" size={14} />
+                Réviser ma dernière copie
+              </Link>
+            )}
+          </div>
+        </section>
+
+        {/* ── Progression par UE et recommandation ciblée ── */}
+        <section id="dashboard-progression" aria-label="Ma progression" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-600/15 text-indigo-300">
+                <Icon name="chart" size={17} />
+              </span>
+              <div>
+                <h2 className="text-sm font-black text-white">Ma progression</h2>
+                <p className="font-display text-[11px] text-slate-400">Calculée à partir de vos copies corrigées.</p>
+              </div>
+            </div>
+            <span className="text-[11px] font-bold text-slate-400">{myResults.length} copie(s) analysée(s)</span>
+          </div>
+
+          {progressionUes.length === 0 ? (
+            <div className="mt-4">
+              <EmptyState
+                icon="chart"
+                title="Pas encore de progression"
+                description="Passez votre premier QCM pour voir apparaître votre maîtrise par UE et des exercices ciblés."
+              />
+            </div>
+          ) : (
+            <>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {progressionUes.map((entry, index) => (
+                  <div
+                    key={entry.code}
+                    style={{ '--stagger': index % 4 }}
+                    className="rise-in hover-lift rounded-xl border border-slate-700/60 bg-slate-900/50 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-black text-white">{entry.code}</span>
+                      <span className={`text-xs font-black ${entry.mastery >= 70 ? 'text-emerald-300' : entry.mastery >= 50 ? 'text-blue-300' : 'text-amber-300'}`}>
+                        {entry.mastery}%
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${entry.mastery >= 70 ? 'bg-emerald-500' : entry.mastery >= 50 ? 'bg-blue-500' : 'bg-amber-500'}`}
+                        style={{ width: `${entry.mastery}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-[11px] text-slate-400">
+                      {entry.attempts} épreuve(s) · {entry.earned}/{entry.total} bonnes réponses
+                      {entry.weak[0] && <> · à travailler : <span className="text-slate-200">{entry.weak[0].topic}</span></>}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-blue-700/40 bg-blue-950/25 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-blue-300">
+                    <Icon name="sparkles" size={13} />
+                    Recommandation
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                    {weakFocus
+                      ? `Vos erreurs sont concentrées sur « ${weakFocus} » en ${weakestUe.code}. Générez 5 exercices ciblés pour vous entraîner.`
+                      : `Votre UE la plus fragile est ${weakestUe.code}. Générez 5 exercices pour vous entraîner avant la prochaine épreuve.`}
+                  </p>
+                  <p className="mt-1 text-[10px] text-slate-500">Entraînement hors épreuve : le déroulé du QCM reste inchangé.</p>
+                </div>
+                <Link
+                  to={`/exercises?ue=${encodeURIComponent(weakestUe.code)}${weakFocus ? `&focus=${encodeURIComponent(weakFocus)}` : ''}`}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-blue-500"
+                >
+                  <Icon name="lightbulb" size={14} />
+                  5 exercices ciblés
+                </Link>
+              </div>
+            </>
+          )}
+        </section>
 
         {/* ── Parcours Tuteur IA (maths, physique, L3 et au-delà) ── */}
         {pathway.highlighted && (
@@ -521,6 +698,32 @@ export default function StudentDashboard() {
           </div>
         </div>
 
+        {/* ── Navigation rapide : toutes les sections restent sur la page ── */}
+        <nav
+          aria-label="Sections de mon espace"
+          className="sticky top-16 sm:top-[68px] z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 bg-slate-900/95 backdrop-blur-md border-y border-slate-800"
+        >
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {[
+              { id: 'dashboard-progression', label: 'Progression', icon: 'chart' },
+              { id: 'dashboard-evaluations', label: 'Évaluations', icon: 'calendar' },
+              { id: 'dashboard-outils', label: 'Outils', icon: 'lightbulb' },
+              { id: 'dashboard-ues', label: 'Mes UE', icon: 'book' },
+              { id: 'dashboard-demandes', label: 'Demandes', icon: 'send' },
+              { id: 'dashboard-classement', label: 'Classement', icon: 'trophy' }
+            ].map(section => (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className="inline-flex shrink-0 items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 bg-slate-800/60 border border-slate-700 hover:text-white hover:bg-slate-800 transition"
+              >
+                <Icon name={section.icon} size={14} />
+                {section.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         {/* ── Avertissement & Alerte Prochain Quizz (Point 4) ── */}
         {nextQuiz && (
           <div className="bg-amber-950/40 border border-amber-500/30 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -577,7 +780,7 @@ export default function StudentDashboard() {
 
         {/* ── Seuls les QCM en cours et à venir sont mis en avant ici ── */}
         {highlightedQuizzes.length > 0 && (
-          <div className="bg-slate-800/50 border border-emerald-700/40 rounded-3xl p-4 sm:p-6 space-y-4">
+          <div id="dashboard-evaluations" className="scroll-mt-32 bg-slate-800/50 border border-emerald-700/40 rounded-3xl p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -596,7 +799,7 @@ export default function StudentDashboard() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {highlightedQuizzes.map(q => {
                 const ueLabel = q.ueLabel || (availableUes.find(u => String(u.id).toUpperCase() === String(q.ue).toUpperCase())?.label || '');
                 const isUpcoming = q.launchTime > now;
@@ -661,7 +864,7 @@ export default function StudentDashboard() {
 
 
         {/* ── Outils secondaires (repliables sur mobile) ── */}
-        <div className="bg-slate-800/30 border border-slate-700/50 rounded-2xl p-4 sm:p-5">
+        <div id="dashboard-outils" className="scroll-mt-32 bg-slate-800/30 border border-slate-700/50 rounded-2xl p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-black text-white flex items-center gap-2">
@@ -676,7 +879,7 @@ export default function StudentDashboard() {
           </div>
           {showMoreTools && (
             <div className="mt-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="bg-gradient-to-br from-blue-950/70 to-slate-900 border border-blue-700/40 rounded-2xl p-5 flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <span className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 flex items-center justify-center shrink-0">
@@ -732,7 +935,7 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* ── Générateur d'exercices (Mathématiques L1 → M1) ── */}
+        {/* ── Générateur d'exercices (Mathématiques/Physique L1 → M2, toutes filières dès L3) ── */}
         {canGenerateExercises && (
           <Link
             to="/exercises"
@@ -802,7 +1005,7 @@ export default function StudentDashboard() {
         )}
 
         {/* ── Section UEs et Démarrage rapide ── */}
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
+        <div id="dashboard-ues" className="scroll-mt-32 bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -830,7 +1033,7 @@ export default function StudentDashboard() {
               Aucune unité d'enseignement enregistrée pour {filiere} en {selectedNiveau} ({semesterLabel.toLowerCase()}).
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
               {semesterUes.map(ue => {
                 const { quiz, state } = getQuizState(ue.id);
                 const ueTests = quizzesByUe.get(String(ue.id).toUpperCase()) || [];
@@ -988,7 +1191,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* ── Demandes de QCM & parrainage ── */}
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6 space-y-4">
+        <div id="dashboard-demandes" className="scroll-mt-32 bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -1027,7 +1230,7 @@ export default function StudentDashboard() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">
                 Votre lien de parrainage
@@ -1145,7 +1348,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* ── Classement de ma salle (chargé uniquement après clic) ── */}
-        <div className="bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
+        <div id="dashboard-classement" className="scroll-mt-32 bg-slate-800/50 border border-slate-700/60 rounded-3xl p-4 sm:p-6">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">

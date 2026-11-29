@@ -15,10 +15,12 @@ import ScrollToTop from './components/ScrollToTop';
 import OfflineBanner from './components/ui/OfflineBanner';
 import UpdateBanner from './components/ui/UpdateBanner';
 import OfflineDataBanner from './components/ui/OfflineDataBanner';
+import ScrollProgress from './components/ui/ScrollProgress.jsx';
 import Home from './components/pages/Home';
 import UeCatalog from './components/pages/UeCatalog';
 import UeDetail from './components/pages/UeDetail';
 import NotFound from './components/pages/NotFound';
+import UiKit from './components/pages/UiKit.jsx';
 import ContactPage from './components/pages/ContactPage';
 import { getCurrentUser } from './services/authService';
 import { initPushNotifications } from './services/pushNotifications';
@@ -65,6 +67,7 @@ function Layout({ children }) {
       <OfflineBanner />
       <OfflineDataBanner />
       <UpdateBanner />
+      <ScrollProgress />
       <Navbar />
       <div className="flex-1 flex flex-col">{children}</div>
       <Footer />
@@ -122,7 +125,7 @@ export default function App() {
           element={<RequireStudent><Layout><StudentResources /></Layout></RequireStudent>}
         />
 
-        {/* Générateur d'exercices (Mathématiques L1 → M1, contrôlé serveur) */}
+        {/* Générateur d'exercices (Mathématiques/Physique L1 → M2, toutes filières dès L3, contrôlé serveur) */}
         <Route
           path="/exercises"
           element={<RequireStudent><Layout><ExerciseGenerator /></Layout></RequireStudent>}
@@ -151,6 +154,8 @@ export default function App() {
         <Route path={ADMIN_PANEL_PATH} element={<RequireAdmin><AdminPanel /></RequireAdmin>} />
 
         {/* 404 · route inconnue */}
+        {/* Aperçu interne du design system (tokens, typo, variantes) */}
+        <Route path="/ui-kit" element={<Layout><UiKit /></Layout>} />
         <Route path="*" element={<Layout><NotFound /></Layout>} />
       </Routes>
     </Router>

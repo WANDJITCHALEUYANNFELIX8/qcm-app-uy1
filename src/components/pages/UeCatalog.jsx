@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { getCurrentUser } from '../../services/authService';
 import usePageTitle from '../../hooks/usePageTitle';
 import Icon from '../ui/icons.jsx';
+import { EmptyState, Skeleton } from '../ui/Feedback.jsx';
 import {
   QUIZ_STATUS_META,
   isHighlighted,
@@ -129,7 +130,7 @@ export default function UeCatalog() {
 
   return (
     <div className="flex-1 bg-slate-950 py-8 px-4">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <Link
@@ -215,20 +216,25 @@ export default function UeCatalog() {
         )}
 
         {loading ? (
-          <p className="text-center text-slate-500 text-xs py-12 animate-pulse">Chargement des UE…</p>
-        ) : catalog.length === 0 ? (
-          <div className="text-center py-12 bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl text-xs text-slate-500">
-            Aucune UE ne correspond à votre recherche.
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[0, 1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-36" />)}
           </div>
+        ) : catalog.length === 0 ? (
+          <EmptyState
+            icon="book"
+            title="Aucune UE trouvée"
+            description="Essayez un autre filtre ou vérifiez le nom de l'unité d'enseignement."
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {catalog.map((ue) => {
+            {catalog.map((ue, index) => {
               const meta = QUIZ_STATUS_META[ue.status] || QUIZ_STATUS_META.none;
               return (
                 <Link
                   key={ue.code}
                   to={`/ues/${encodeURIComponent(ue.code)}`}
-                  className="group bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 transition flex flex-col gap-3"
+                  style={{ '--stagger': index % 6 }}
+                  className="rise-in hover-lift group bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 flex flex-col gap-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

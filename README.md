@@ -1,7 +1,7 @@
 # QCM App · Plateforme d'évaluation 2026
 
 Application web d'évaluations et QCM pour **QCM App**.
-Conçue avec **React 19 + Vite 8 + Tailwind CSS** et un **backend Node.js / Express + SQLite** (plus aucune dépendance à Firebase).
+Conçue avec **React 19 + Vite 8 + Tailwind CSS** et un **backend Node.js / Express + SQLite**. Firebase n'est plus utilisé que pour les notifications push Android (FCM) ; toutes les données métier sont désormais stockées dans SQLite.
 
 ---
 
@@ -207,7 +207,7 @@ GEMINI_API_KEYS=cle_gemini_1,cle_gemini_2
 # DASHSCOPE_MODEL=qwen3.8-flash
 
 # Modèles et quotas (optionnel)
-# GROQ_MODEL=openai/gpt-oss-120b
+# GROQ_MODEL=llama-3.3-70b-versatile
 # GEMINI_MODEL=gemini-3.5-flash-lite
 # AI_MAX_CONTEXT_CHARS=8000
 # AI_MAX_OUTPUT_TOKENS=2500
@@ -290,7 +290,7 @@ npm start
 | `POST /api/resources` | étudiant / admin | Déposer une ressource (multipart avec `type`, portée imposée pour l'étudiant) |
 | `GET /api/resources/:id/download` | étudiant autorisé / admin | Téléchargement contrôlé hors dossier public |
 | `DELETE /api/resources/:id` | auteur / admin | Supprimer une ressource |
-| `GET /api/exercises/access` | étudiant | Vérifier l'éligibilité (Mathématiques L1 → M1) et lister les types d'exercices |
+| `GET /api/exercises/access` | étudiant | Vérifier l'éligibilité (Mathématiques/Physique L1 → M2, toutes filières dès L3) et lister les types d'exercices |
 | `GET /api/exercises/documents` | étudiant éligible | Mes documents personnels |
 | `POST /api/exercises/documents` | étudiant éligible | Déposer un document (multipart, extraction universelle) |
 | `DELETE /api/exercises/documents/:id` | propriétaire | Supprimer un document personnel |
@@ -367,7 +367,6 @@ npm start
 │   │   │   └── NotFound.jsx    # Page 404
 │   │   ├── ai/
 │   │   │   ├── AiTutor.jsx     # Drawer « Tuteur IA » (proxy serveur, quotas 24 h, historique)
-│   │   │   ├── AiLauncher.jsx  # Bouton flottant + découverte du tuteur IA
 │   │   │   └── AiMarkdown.jsx  # Rendu Markdown + formules LaTeX (KaTeX)
 │   │   ├── ui/
 │   │   │   └── icons.jsx       # Bibliothèque d'icônes SVG au trait (aucun emoji)
@@ -390,7 +389,7 @@ npm start
 │   │   └── emailService.js      # Configuration SMTP & test (admin)
 │   ├── utils/
 │   │   └── csvParser.js        # Parser CSV universel tolérant tous formats & délimiteurs
-│   ├── AdminPanel.jsx          # Panneau d'administration complet (16 sections)
+│   ├── AdminPanel.jsx          # Panneau d'administration complet (17 sections)
 │   ├── App.jsx                 # Routage protégé + layout (navbar/footer) de l'application
 │   ├── config.js               # URL discrète du portail administrateur
 │   ├── QuizSession.jsx         # Moteur de passage de QCM (Live & Rattrapage, correction à la fin)
@@ -412,7 +411,7 @@ routes authentifiées et autorisées permettent de les télécharger.
 | `/login`, `/register`, `/forgot-password` | Public (redirige vers `/dashboard` si connecté) | Authentification étudiant |
 | `/dashboard` | Étudiant connecté | Espace personnel verrouillé sur faculté + filière + niveau : UE, évaluations, rattrapages, résultats |
 | `/resources` | Étudiant connecté | Ressources de cours du parcours : téléchargement et dépôt |
-| `/exercises` | Étudiant Mathématiques L1 → M1 | Générateur d'exercices corrigés à partir de documents personnels |
+| `/exercises` | Étudiant Mathématiques/Physique L1 → M2, toutes filières dès L3 | Générateur d'exercices corrigés à partir de documents personnels |
 | `/schedule` | Public / étudiant | Emploi du temps des évaluations (limité au parcours si connecté) |
 | `/contact` | Étudiant connecté | Suggestions / contact administration |
 | `/quiz/:quizId` | Étudiant connecté | Session d'évaluation (immersif, sans navbar) |

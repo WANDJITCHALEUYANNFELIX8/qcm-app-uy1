@@ -131,10 +131,10 @@ export default function NotificationBell({ compact = false }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={unread > 0 ? `${unread} notification(s) non lue(s)` : 'Notifications'}
-        className={`relative flex items-center justify-center rounded-xl border transition ${
+        className={`relative flex items-center justify-center rounded-lg border transition ${
           compact
-            ? 'w-10 h-10 bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-            : 'w-9 h-9 bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+            ? 'w-9 h-9 bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+            : 'w-8 h-8 sm:w-9 sm:h-9 bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
         }`}
       >
         <Icon name="bell" size={compact ? 18 : 16} />

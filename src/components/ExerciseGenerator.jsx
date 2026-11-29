@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, getSession } from '../services/api';
 import usePageTitle from '../hooks/usePageTitle';
 import { pathwayFor } from '../utils/studentProfile.js';
@@ -165,7 +165,13 @@ export default function ExerciseGenerator() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
-  const [prompt, setPrompt] = useState('');
+  const [searchParams] = useSearchParams();
+  const [prompt, setPrompt] = useState(() => {
+    const ue = (searchParams.get('ue') || '').trim();
+    const focus = (searchParams.get('focus') || '').trim();
+    if (!ue && !focus) return '';
+    return [ue && `Réviser l'UE ${ue}`, focus && `en insistant sur : ${focus}`].filter(Boolean).join(' — ');
+  });
   const [type, setType] = useState('mixte');
   const [count, setCount] = useState(5);
   const [difficulte, setDifficulte] = useState('moyenne');
@@ -435,7 +441,7 @@ export default function ExerciseGenerator() {
 
   return (
     <div className="flex-1 bg-slate-950 py-8 px-4 pb-28 md:pb-12">
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
         {/* En-tête */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>

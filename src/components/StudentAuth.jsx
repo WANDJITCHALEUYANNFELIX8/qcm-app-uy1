@@ -221,7 +221,7 @@ export default function StudentAuth({ defaultTab = 'login' }) {
   const labelClass = 'block text-xs font-bold text-slate-300 mb-1 uppercase tracking-wider';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 py-10 px-4 flex flex-col justify-center items-center">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 py-12 px-4 sm:px-6 flex flex-col justify-center items-center">
       {/* Header marque */}
       <div className="text-center mb-6">
         <BrandLogo size={64} className="mx-auto mb-3 shadow-lg shadow-blue-500/10" />
