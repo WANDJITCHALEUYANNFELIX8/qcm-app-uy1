@@ -10,6 +10,7 @@ const NETWORKS = [
   { id: 'orange_cm', label: 'Orange Money', sub: 'Orange Cameroun' },
   { id: 'mtn_cm', label: 'MTN Mobile Money', sub: 'MTN Cameroun' }
 ];
+const FALLBACK_USSD = { mtn_cm: '*126#', orange_cm: '#150#' };
 
 function formatFcfa(value) {
   return `${Number(value).toLocaleString('fr-FR')} FCFA`;
@@ -434,7 +435,12 @@ export default function DonationButton({ className = '', compact = false, varian
                         : (paymentInstructions || 'Une demande a été envoyée sur votre téléphone. Confirmez-la pour finaliser le don.')}
                     </p>
                     {!isFinalFailure(paymentStatus) && (
-                      <p className="text-[11px] text-slate-500 mt-3">Vérification automatique toutes les 5s{lastCheck ? ` · ${lastCheck}` : ''}</p>
+                      <>
+                        <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
+                          Si la notification ne s’affiche pas, composez <span className="font-black text-slate-300">{FALLBACK_USSD[network]}</span> et choisissez le paiement en attente.
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-1">Vérification automatique toutes les 5s{lastCheck ? ` · ${lastCheck}` : ''}</p>
+                      </>
                     )}
                   </div>
 
