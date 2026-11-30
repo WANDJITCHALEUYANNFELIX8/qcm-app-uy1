@@ -1,9 +1,17 @@
 /**
  * Dons volontaires via SasPay (softpay mobile money).
  *
- * Le flux : le serveur initie un paiement softpay, le donateur reçoit un push
- * USSD sur son téléphone et valide. Le frontend sonde le statut jusqu'à succès.
- * La clé secrète reste côté serveur.
+ * Le flux suit la documentation SasPay :
+ * - GET /pricing/my-rates/ pour savoir si le réseau est disponible et s'il
+ *   exige un OTP pré-paiement ;
+ * - POST /payments/softpay/ pour pousser la demande OU obtenir checkout_url ;
+ * - GET /payments/{id}/verify/ pour connaître le statut réel côté gateway ;
+ * - POST /payments/{id}/confirm-otp/ pour les rares réseaux qui l'exigent ;
+ * - POST /payments/{id}/retry/ pour relancer un paiement échoué.
+ *
+ * La clé secrète reste côté serveur. Aucun endpoint de solde client n'existe
+ * dans l'API SasPay : le solde est vérifié par l'opérateur lors de la
+ * confirmation, et le motif d'échec est remonté quand il est disponible.
  */
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
@@ -16,10 +24,20 @@ const SASPAY_COUNTRY = (process.env.SASPAY_COUNTRY || 'CM').trim().toUpperCase()
 const MIN_AMOUNT = 200;
 const MAX_AMOUNT = 500000;
 
-const ALLOWED_NETWORKS = new Set(['mtn_cm', 'orange_cm']);
+const ALLOWED_NETWORKS = ['mtn_cm', 'orange_cm'];
+const RATES_CACHE_MS = 5 * 60 * 1000;
+let ratesCache = { at: 0, rows: null };
 
 function getSecretKey() {
   return (process.env.SASPAY_SECRET_KEY || '').trim();
+}
+
+function asText(value, max = 220) {
+  return String(value ?? '').trim().slice(0, max);
+}
+
+function isTrue(value) {
+  return value === true || String(value ?? '').toLowerCase() === 'true';
 }
 
 function normalizeAmount(value) {
@@ -47,18 +65,21 @@ function normalizePhone(value) {
   const raw = String(value || '').trim().replace(/[\s().-]/g, '');
   if (!raw) return '';
   const withPlus = raw.startsWith('+') ? raw : raw.startsWith('00') ? `+${raw.slice(2)}` : raw;
-  // Accept local CM (6xxxxxxxx/2xxxxxxxx, 9 digits) or +237xxxxxxxxx
   if (/^\+237[26]\d{8}$/.test(withPlus)) return withPlus;
   if (/^[26]\d{8}$/.test(withPlus)) return `+237${withPlus}`;
   if (/^237[26]\d{8}$/.test(withPlus)) return `+${withPlus}`;
   return '';
 }
 
+function validPaymentId(value) {
+  return /^[a-zA-Z0-9-]{10,80}$/.test(asText(value, 80));
+}
+
 function sasHeaders(secretKey, idempotencyKey) {
   const h = {
-    'Authorization': `Bearer ${secretKey}`,
+    Authorization: `Bearer ${secretKey}`,
     'Content-Type': 'application/json',
-    'Accept': 'application/json'
+    Accept: 'application/json'
   };
   if (idempotencyKey) h['Idempotency-Key'] = idempotencyKey;
   return h;
@@ -81,9 +102,132 @@ function pickData(data) {
   return (data.data && typeof data.data === 'object') ? data.data : data;
 }
 
+function pickRows(data) {
+  const payload = pickData(data);
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.results)) return payload.results;
+  if (Array.isArray(data?.results)) return data.results;
+  return [];
+}
+
+function errorMessage(data, body = {}) {
+  let fieldError = '';
+  const error = data?.error;
+  if (error && typeof error === 'object' && !Array.isArray(error)) {
+    fieldError = Object.values(error)
+      .map(v => Array.isArray(v) ? v[0] : v)
+      .find(v => typeof v === 'string' && v.trim()) || '';
+  }
+  return body?.message || body?.detail || data?.message || data?.error?.message || data?.error?.detail
+    || (typeof error === 'string' ? error : '')
+    || fieldError
+    || 'initiation échouée';
+}
+
+function sendSasPayError(res, label, sr, data, fallback) {
+  const body = pickData(data);
+  const msg = asText(errorMessage(data, body));
+  const code = asText(body?.code || data?.code || data?.error?.code, 80);
+  console.error(`[donations] SasPay ${label} error:`, sr.status, code, msg);
+  if (sr.status === 401 || sr.status === 403) {
+    return res.status(502).json({ error: 'Le service de don est mal configuré côté serveur. Contactez l’administrateur.' });
+  }
+  if (sr.status === 429) {
+    return res.status(503).json({ error: 'Trop de demandes. Merci de patienter quelques instants puis réessayez.' });
+  }
+  if (sr.status === 400 || sr.status === 422) {
+    return res.status(422).json({ error: msg || fallback });
+  }
+  return res.status(502).json({ error: msg || fallback });
+}
+
+async function getRates(secretKey) {
+  if (ratesCache.rows !== null && Date.now() - ratesCache.at < RATES_CACHE_MS) return ratesCache.rows;
+  const { res, data } = await sasFetch(`${SASPAY_BASE_URL}/pricing/my-rates/`, {
+    method: 'GET',
+    headers: sasHeaders(secretKey)
+  });
+  if (!res.ok) {
+    console.error('[donations] SasPay my-rates error:', res.status, asText(errorMessage(data)));
+    return null; // On ne bloque pas le paiement si la consultation des tarifs échoue.
+  }
+  ratesCache = { at: Date.now(), rows: pickRows(data) };
+  return ratesCache.rows;
+}
+
+function findRateRow(rows, network) {
+  return rows.find(r => r?.network_code === network) || null;
+}
+
+function amountWithinTiers(rate, amount) {
+  const tiers = rate?.payin?.tiers;
+  if (!Array.isArray(tiers) || !tiers.length) return true;
+  return tiers.some(t => {
+    const min = Number(t.min_amount ?? 0);
+    const maxRaw = t.max_amount;
+    const hasMax = maxRaw !== null && maxRaw !== undefined && maxRaw !== '' && Number.isFinite(Number(maxRaw));
+    const max = hasMax ? Number(maxRaw) : Infinity;
+    return Number.isFinite(min) && amount >= min && amount <= max;
+  });
+}
+
+function paymentResult(body, fallbackId = '') {
+  return {
+    paymentId: asText(body?.id || body?.payment_id || fallbackId, 100),
+    status: asText(body?.status || 'PENDING', 40).toUpperCase(),
+    checkoutUrl: asText(body?.checkout_url || body?.checkoutUrl, 2000),
+    instructions: asText(body?.instructions, 500)
+  };
+}
+
+function failureInfo(body) {
+  const attempts = Array.isArray(body?.attempts) ? body.attempts : [];
+  const logs = Array.isArray(body?.status_logs) ? body.status_logs : [];
+  const failedAttempt = [...attempts].reverse().find(a => /FAILED|FAIL|ERROR/i.test(asText(a?.status)));
+  const reasonLog = [...logs].reverse().find(l => asText(l?.reason));
+  const raw = body?.failure_reason || body?.failureReason || reasonLog?.reason
+    || failedAttempt?.error_message || failedAttempt?.error_code || '';
+  const reason = asText(raw);
+  return {
+    failureReason: reason,
+    insufficientBalance: /solde[^.]{0,60}insuffis|insuffis[^.]{0,60}solde|insufficient[^.]{0,60}balance/i.test(reason)
+  };
+}
+
+/**
+ * GET /api/donations/options
+ * Réseaux disponibles et exigences OTP pré-paiement pour le Cameroun.
+ */
+router.get('/options', async (req, res) => {
+  const secretKey = getSecretKey();
+  if (!secretKey) return res.status(503).json({ error: 'Service de don non configuré.' });
+  try {
+    const rows = await getRates(secretKey);
+    const options = ALLOWED_NETWORKS.map((code) => {
+      const rate = rows ? findRateRow(rows, code) : null;
+      return {
+        code,
+        available: rows === null ? true : !!rate && isTrue(rate?.payin?.available),
+        otpRequired: isTrue(rate?.payin?.otp_required),
+        otpInstructions: asText(rate?.payin?.otp_instructions, 500),
+        tiers: Array.isArray(rate?.payin?.tiers) ? rate.payin.tiers : []
+      };
+    });
+    return res.json({
+      options,
+      ratesAvailable: rows !== null,
+      minimumAmount: MIN_AMOUNT,
+      maximumAmount: MAX_AMOUNT
+    });
+  } catch (err) {
+    console.error('[donations] options error:', err?.message || err);
+    return res.status(502).json({ error: 'Impossible de charger les options de paiement.' });
+  }
+});
+
 /**
  * POST /api/donations/initiate
- * Body: { amount, name?, email?, phone, network }
+ * Body: { amount, name?, email?, phone, network, otp? }
  */
 router.post('/initiate', async (req, res) => {
   const secretKey = getSecretKey();
@@ -99,7 +243,7 @@ router.post('/initiate', async (req, res) => {
   }
 
   const network = String(req.body?.network || '').trim().toLowerCase();
-  if (!ALLOWED_NETWORKS.has(network)) {
+  if (!ALLOWED_NETWORKS.includes(network)) {
     return res.status(400).json({ error: 'Réseau mobile money invalide. Choisissez MTN ou Orange.' });
   }
 
@@ -110,6 +254,26 @@ router.post('/initiate', async (req, res) => {
 
   const { first, last } = splitName(req.body?.name);
   const email = safeEmail(req.body?.email);
+  const otp = asText(req.body?.otp, 20);
+
+  let rates = null;
+  try {
+    rates = await getRates(secretKey);
+  } catch (err) {
+    console.error('[donations] my-rates indisponible:', err?.message || err);
+  }
+  const rate = rates ? findRateRow(rates, network) : null;
+  if (rate && !isTrue(rate?.payin?.available)) {
+    return res.status(422).json({ error: 'Ce réseau mobile money n’est pas disponible pour les dons pour le moment.' });
+  }
+  if (isTrue(rate?.payin?.otp_required) && !otp) {
+    return res.status(422).json({
+      error: asText(rate?.payin?.otp_instructions, 500) || 'Ce réseau exige un code de paiement avant de continuer.'
+    });
+  }
+  if (rate && !amountWithinTiers(rate, amount)) {
+    return res.status(400).json({ error: 'Montant non disponible pour ce réseau. Choisissez un montant dans la plage autorisée.' });
+  }
 
   const payload = {
     amount: amount.toFixed(2),
@@ -123,7 +287,8 @@ router.post('/initiate', async (req, res) => {
       last_name: last,
       phone
     },
-    metadata: { source: 'qcm-app', type: 'donation' }
+    metadata: { source: 'qcm-app', type: 'donation' },
+    ...(otp ? { otp } : {})
   };
 
   try {
@@ -135,43 +300,21 @@ router.post('/initiate', async (req, res) => {
 
     const body = pickData(data);
     if (!sr.ok) {
-      const fieldErr = data?.error && typeof data.error === 'object' && !Array.isArray(data.error)
-        ? Object.values(data.error).flat().find(v => typeof v === 'string')
-        : '';
-      const msg = body?.message || body?.detail || data?.message || data?.error?.message || data?.error?.detail
-        || (typeof data?.error === 'string' ? data.error : '')
-        || fieldErr
-        || 'initiation échouée';
-      const code = body?.code || data?.code || data?.error?.code || '';
-      const safeMsg = typeof msg === 'string' ? msg.slice(0, 220) : '';
-      console.error('[donations] SasPay initiate error:', sr.status, code, safeMsg, 'payload=', JSON.stringify({ amount: payload.amount, currency: payload.currency, country: payload.country, network: payload.network, phone: payload.customer?.phone }));
-      console.error('[donations] SasPay initiate response:', JSON.stringify(data));
-      if (sr.status === 401 || sr.status === 403) {
-        return res.status(502).json({ error: 'Le service de don est mal configuré côté serveur. Contactez l’administrateur.' });
-      }
-      if (sr.status === 429) {
-        return res.status(503).json({ error: 'Trop de demandes. Merci de patienter quelques instants puis réessayez.' });
-      }
-      if (sr.status === 400 || sr.status === 422) {
-        return res.status(422).json({ error: safeMsg || 'Paiement impossible avec ces informations. Vérifiez le numéro et le réseau.' });
-      }
-      return res.status(502).json({
-        error: safeMsg || 'Impossible d’initier le paiement. Vérifiez le numéro et réessayez.'
-      });
+      console.error('[donations] SasPay initiate payload:', JSON.stringify({
+        amount: payload.amount,
+        currency: payload.currency,
+        country: payload.country,
+        network: payload.network
+      }));
+      return sendSasPayError(res, 'initiate', sr, data, 'Paiement impossible avec ces informations. Vérifiez le numéro et le réseau.');
     }
 
-    const paymentId = body?.id || body?.payment_id;
-    if (!paymentId) {
-      console.error('[donations] SasPay sans id:', data);
+    const result = paymentResult(body);
+    if (!result.paymentId) {
+      console.error('[donations] SasPay sans id:', JSON.stringify(data));
       return res.status(502).json({ error: 'Réponse de paiement invalide. Merci de réessayer.' });
     }
-
-    return res.json({
-      paymentId,
-      status: body?.status || 'PENDING',
-      checkoutUrl: body?.checkout_url || '',
-      instructions: body?.instructions || ''
-    });
+    return res.json(result);
   } catch (err) {
     const aborted = err?.name === 'AbortError';
     console.error('[donations] Erreur initiate:', aborted ? 'timeout' : err?.message || err);
@@ -190,7 +333,7 @@ router.get('/status/:id', async (req, res) => {
   if (!secretKey) return res.status(503).json({ error: 'Service de don non configuré.' });
 
   const id = String(req.params.id || '').trim();
-  if (!/^[a-zA-Z0-9-]{10,80}$/.test(id)) {
+  if (!validPaymentId(id)) {
     return res.status(400).json({ error: 'Identifiant de paiement invalide.' });
   }
 
@@ -201,19 +344,82 @@ router.get('/status/:id', async (req, res) => {
     });
     const body = pickData(data);
     if (!sr.ok) {
-      const msg = body?.message || data?.message || 'vérification échouée';
-      console.error('[donations] SasPay verify error:', sr.status, msg);
-      return res.status(502).json({ error: 'Impossible de vérifier le paiement pour le moment.' });
+      return sendSasPayError(res, 'verify', sr, data, 'Impossible de vérifier le paiement pour le moment.');
     }
     return res.json({
-      paymentId: body?.id || id,
-      status: body?.status || 'PENDING',
-      failureReason: body?.failure_reason || body?.message || ''
+      ...paymentResult(body, id),
+      ...failureInfo(body)
     });
   } catch (err) {
     const aborted = err?.name === 'AbortError';
     console.error('[donations] Erreur verify:', aborted ? 'timeout' : err?.message || err);
     return res.status(502).json({ error: 'Impossible de vérifier le paiement pour le moment.' });
+  }
+});
+
+/**
+ * POST /api/donations/confirm-otp/:id
+ * Body: { otp } — uniquement pour les réseaux qui envoient un OTP après push.
+ */
+router.post('/confirm-otp/:id', async (req, res) => {
+  const secretKey = getSecretKey();
+  if (!secretKey) return res.status(503).json({ error: 'Service de don non configuré.' });
+
+  const id = String(req.params.id || '').trim();
+  if (!validPaymentId(id)) {
+    return res.status(400).json({ error: 'Identifiant de paiement invalide.' });
+  }
+  const otp = asText(req.body?.otp, 20);
+  if (!otp) return res.status(400).json({ error: 'Saisissez le code de confirmation reçu par SMS.' });
+
+  try {
+    const { res: sr, data } = await sasFetch(`${SASPAY_BASE_URL}/payments/${encodeURIComponent(id)}/confirm-otp/`, {
+      method: 'POST',
+      headers: sasHeaders(secretKey),
+      body: JSON.stringify({ otp })
+    });
+    const body = pickData(data);
+    if (!sr.ok) {
+      return sendSasPayError(res, 'confirm-otp', sr, data, 'Code de confirmation invalide ou non applicable.');
+    }
+    return res.json({
+      ...paymentResult(body, id),
+      ...failureInfo(body)
+    });
+  } catch (err) {
+    const aborted = err?.name === 'AbortError';
+    console.error('[donations] Erreur confirm-otp:', aborted ? 'timeout' : err?.message || err);
+    return res.status(502).json({ error: 'Impossible de confirmer le code pour le moment.' });
+  }
+});
+
+/**
+ * POST /api/donations/retry/:id
+ * Relance le routage sur la même transaction SasPay, sans en créer une nouvelle.
+ */
+router.post('/retry/:id', async (req, res) => {
+  const secretKey = getSecretKey();
+  if (!secretKey) return res.status(503).json({ error: 'Service de don non configuré.' });
+
+  const id = String(req.params.id || '').trim();
+  if (!validPaymentId(id)) {
+    return res.status(400).json({ error: 'Identifiant de paiement invalide.' });
+  }
+
+  try {
+    const { res: sr, data } = await sasFetch(`${SASPAY_BASE_URL}/payments/${encodeURIComponent(id)}/retry/`, {
+      method: 'POST',
+      headers: sasHeaders(secretKey, randomUUID())
+    });
+    const body = pickData(data);
+    if (!sr.ok) {
+      return sendSasPayError(res, 'retry', sr, data, 'Impossible de relancer ce paiement.');
+    }
+    return res.json(paymentResult(body, id));
+  } catch (err) {
+    const aborted = err?.name === 'AbortError';
+    console.error('[donations] Erreur retry:', aborted ? 'timeout' : err?.message || err);
+    return res.status(502).json({ error: 'Impossible de relancer le paiement pour le moment.' });
   }
 });
 
