@@ -40,6 +40,11 @@ function isTrue(value) {
   return value === true || String(value ?? '').toLowerCase() === 'true';
 }
 
+function instructionsText(value) {
+  if (Array.isArray(value)) return value.map(v => asText(v, 200)).filter(Boolean).join('\n').slice(0, 500);
+  return asText(value, 500);
+}
+
 function normalizeAmount(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
@@ -64,10 +69,12 @@ function splitName(value) {
 function normalizePhone(value) {
   const raw = String(value || '').trim().replace(/[\s().-]/g, '');
   if (!raw) return '';
-  const withPlus = raw.startsWith('+') ? raw : raw.startsWith('00') ? `+${raw.slice(2)}` : raw;
-  if (/^\+237[26]\d{8}$/.test(withPlus)) return withPlus;
-  if (/^[26]\d{8}$/.test(withPlus)) return `+237${withPlus}`;
-  if (/^237[26]\d{8}$/.test(withPlus)) return `+${withPlus}`;
+  // La doc accepte +237, 237 et le format local ; on normalise vers le format
+  // local attendu par les gateway Cameroun (le numéro est ensuite enregistré
+  // côté SasPay avec l'indicatif 237 dans operation_msisdn).
+  if (/^\+237[26]\d{8}$/.test(raw)) return raw.slice(4);
+  if (/^237[26]\d{8}$/.test(raw)) return raw.slice(3);
+  if (/^[26]\d{8}$/.test(raw)) return raw;
   return '';
 }
 
@@ -176,7 +183,7 @@ function paymentResult(body, fallbackId = '') {
     paymentId: asText(body?.id || body?.payment_id || fallbackId, 100),
     status: asText(body?.status || 'PENDING', 40).toUpperCase(),
     checkoutUrl: asText(body?.checkout_url || body?.checkoutUrl, 2000),
-    instructions: asText(body?.instructions, 500)
+    instructions: instructionsText(body?.instructions)
   };
 }
 
@@ -190,7 +197,8 @@ function failureInfo(body) {
   const reason = asText(raw);
   return {
     failureReason: reason,
-    insufficientBalance: /solde[^.]{0,60}insuffis|insuffis[^.]{0,60}solde|insufficient[^.]{0,60}balance/i.test(reason)
+    insufficientBalance: /solde[^.]{0,60}insuffis|insuffis[^.]{0,60}solde|insufficient[^.]{0,60}balance/i.test(reason),
+    notConfirmed: /non confirmée par le client|not confirmed by (the )?customer/i.test(reason)
   };
 }
 
@@ -346,9 +354,26 @@ router.get('/status/:id', async (req, res) => {
     if (!sr.ok) {
       return sendSasPayError(res, 'verify', sr, data, 'Impossible de vérifier le paiement pour le moment.');
     }
+
+    // Le endpoint /verify/ ne renvoie pas toujours attempts[]/status_logs[] :
+    // on lit le détail de la transaction pour remonter le vrai motif d'échec.
+    let detail = body;
+    const status = asText(body?.status).toUpperCase();
+    if (/FAILED|CANCELLED|CANCELED|EXPIRED|REJECTED/.test(status)) {
+      try {
+        const detailFetch = await sasFetch(`${SASPAY_BASE_URL}/transactions/${encodeURIComponent(id)}/`, {
+          method: 'GET',
+          headers: sasHeaders(secretKey)
+        });
+        if (detailFetch.res.ok) detail = pickData(detailFetch.data);
+      } catch (err) {
+        console.error('[donations] transaction detail error:', err?.message || err);
+      }
+    }
+
     return res.json({
       ...paymentResult(body, id),
-      ...failureInfo(body)
+      ...failureInfo(detail)
     });
   } catch (err) {
     const aborted = err?.name === 'AbortError';
