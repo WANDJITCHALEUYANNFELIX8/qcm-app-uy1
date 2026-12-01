@@ -17,7 +17,7 @@ export default function Footer() {
         {/* ── Marque ── */}
         <div>
           <div className="flex items-center gap-2.5 mb-3">
-            <BrandLogo size={36} />
+            <BrandLogo size={36} alt="Logo officiel QCM App" />
             <span className="font-black text-white text-sm">QCM App</span>
           </div>
           <p className="text-xs leading-relaxed">
@@ -30,17 +30,17 @@ export default function Footer() {
         <nav aria-label="Navigation pied de page">
           <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-3">Navigation</h3>
           <ul className="space-y-2 text-xs font-bold">
-            <li><Link to="/" className="hover:text-white transition">Accueil</Link></li>
-            <li><Link to="/schedule" className="hover:text-white transition">Emploi du temps</Link></li>
+            <li><Link to="/" className="hover:text-white transition">Accueil QCM App</Link></li>
+            <li><Link to="/schedule" className="hover:text-white transition">Emploi du temps public</Link></li>
             {user ? (
               <>
                 <li><Link to="/dashboard" className="hover:text-white transition">Mon espace étudiant</Link></li>
-                <li><Link to="/contact" className="hover:text-white transition">Contacter l'administration</Link></li>
+                <li><Link to="/contact" className="hover:text-white transition">Contacter l’administration</Link></li>
               </>
             ) : (
               <>
-                <li><Link to="/login" className="hover:text-white transition">Connexion</Link></li>
-                <li><Link to="/register" className="hover:text-white transition">Inscription</Link></li>
+                <li><Link to="/login" className="hover:text-white transition">Connexion au compte</Link></li>
+                <li><Link to="/register" className="hover:text-white transition">Créer un compte</Link></li>
               </>
             )}
           </ul>

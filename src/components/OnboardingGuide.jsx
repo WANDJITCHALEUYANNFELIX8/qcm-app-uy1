@@ -116,10 +116,12 @@ export default function OnboardingGuide({ open, onClose }) {
               <Icon name="lightbulb" size={22} />
             </span>
             <div className="min-w-0">
-              <h2 id="guide-title" className="text-lg font-black text-white leading-tight flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Icon name="graduation" size={19} className="shrink-0 text-blue-300" />
-                Bienvenue sur QCM App
-              </h2>
+                <h2 id="guide-title" className="text-lg font-black text-white leading-tight">
+                  Bienvenue sur QCM App
+                </h2>
+              </div>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                 Voici le rôle de chaque bouton. Ce guide s'affiche une seule fois ;
                 vous pourrez le rouvrir avec le bouton <strong className="text-blue-300">Guide</strong> de la barre de navigation.

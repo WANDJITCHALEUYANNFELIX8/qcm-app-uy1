@@ -33,10 +33,7 @@ export default function ScrollProgress() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5" aria-hidden="true">
-      <div
-        className="h-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)] transition-[width] duration-150 ease-out"
-        style={{ width: `${progress}%` }}
-      />
+      <progress className="qcm-scroll-progress" value={progress} max={100} />
     </div>
   );
 }

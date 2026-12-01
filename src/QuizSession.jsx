@@ -732,10 +732,10 @@ export default function QuizSession() {
             <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 mb-5">
               <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
                 <div>
-                  <h2 className="text-base font-bold text-slate-200 flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Icon name="check-circle" size={16} className="text-emerald-400" />
-                    Vos réponses et la correction
-                  </h2>
+                    <h2 className="text-base font-bold text-slate-200">Vos réponses et la correction</h2>
+                  </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     Les cases que vous avez cochées, avec la bonne réponse pour chaque question.
                   </p>
@@ -842,10 +842,10 @@ export default function QuizSession() {
           )}
 
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 mb-5">
-            <h2 className="text-base font-bold text-slate-200 mb-3 flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <Icon name="chat" size={16} className="text-blue-400" />
-              Laisser un message a l'administrateur
-            </h2>
+              <h2 className="text-base font-bold text-slate-200 mb-3">Laisser un message a l'administrateur</h2>
+            </div>
             {feedbackSent ? (
               <div className="text-emerald-400 font-semibold text-sm bg-emerald-950/60 border border-emerald-800 rounded-lg p-3">Message envoye avec succes.</div>
             ) : (
@@ -861,10 +861,10 @@ export default function QuizSession() {
 
           <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Icon name="trophy" size={18} className="text-amber-400" />
-                Classement de la session
-              </h2>
+                <h2 className="text-lg font-bold text-white">Classement de la session</h2>
+              </div>
               <span className="text-xs bg-blue-600/20 text-blue-300 px-2 py-0.5 rounded-full font-bold">{participation} participants</span>
             </div>
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">

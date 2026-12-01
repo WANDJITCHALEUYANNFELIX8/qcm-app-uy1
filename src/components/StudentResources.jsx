@@ -381,10 +381,10 @@ export default function StudentResources() {
         {/* Liste classée par type */}
         <div className="bg-slate-900/70 border border-slate-800 rounded-3xl p-5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <Icon name="document" size={16} className="text-blue-400" />
-              Documents disponibles
-            </h2>
+              <h2 className="text-sm font-black text-white">Documents disponibles</h2>
+            </div>
             {!loading && resources.length > 0 && (
               <span className="text-[10px] font-bold text-slate-500">
                 Regroupés par UE et par type · {visibleCount} affiché(s)

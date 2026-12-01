@@ -2204,10 +2204,10 @@ export default function AdminPanel() {
         {/* En-tête desktop */}
         <header className="hidden lg:flex items-center justify-between px-8 py-6 border-b border-slate-800">
           <div>
-            <h2 className="text-xl font-black text-white flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Icon name={currentSection.icon} size={20} className="text-blue-400" />
-              {currentSection.label}
-            </h2>
+              <h2 className="text-xl font-black text-white">{currentSection.label}</h2>
+            </div>
             <p className="text-xs text-slate-500 mt-1">{currentSection.desc}</p>
           </div>
           <div className="flex items-center gap-3">

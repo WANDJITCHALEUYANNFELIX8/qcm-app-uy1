@@ -200,10 +200,10 @@ export default function UeDetail() {
             <section className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
-                  <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Icon name="calendar" size={18} className="text-emerald-400" />
-                    QCM en cours et à venir
-                  </h2>
+                    <h2 className="text-lg font-black text-white">QCM en cours et à venir</h2>
+                  </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Seules ces évaluations sont mises en avant dans l'espace.
                   </p>
@@ -254,10 +254,10 @@ export default function UeDetail() {
             <section className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
-                  <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Icon name="book" size={18} className="text-blue-400" />
-                    Cours, TD et anciens sujets
-                  </h2>
+                    <h2 className="text-lg font-black text-white">Cours, TD et anciens sujets</h2>
+                  </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Tous les documents partagés pour cette UE, classés par type.
                   </p>
@@ -311,10 +311,10 @@ export default function UeDetail() {
             <section className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
-                  <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Icon name="check-circle" size={18} className="text-indigo-400" />
-                    QCM passés et rattrapages
-                  </h2>
+                    <h2 className="text-lg font-black text-white">QCM passés et rattrapages</h2>
+                  </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Vos copies de cette UE et les épreuves manquées à rattraper.
                   </p>

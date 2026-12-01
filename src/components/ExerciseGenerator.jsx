@@ -483,10 +483,10 @@ export default function ExerciseGenerator() {
         <div className="grid lg:grid-cols-5 gap-5 items-start">
           {/* Documents */}
           <section className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <Icon name="document" size={16} className="text-blue-400" />
-              Mes documents
-            </h2>
+              <h2 className="text-sm font-black text-white">Mes documents</h2>
+            </div>
             <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
               PDF, Word, PowerPoint, Excel, OpenDocument, texte… 25 Mo max.
               Vous seul avez accès à ces fichiers.
@@ -572,10 +572,10 @@ export default function ExerciseGenerator() {
           {/* Paramètres + résultat */}
           <section className="lg:col-span-3 space-y-5">
             <form onSubmit={handleGenerate} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <h2 className="text-sm font-black text-white flex items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Icon name="sparkles" size={16} className="text-blue-400" />
-                {type === 'epreuve' ? 'Générer une épreuve type corrigée' : 'Générer des exercices'}
-              </h2>
+                <h2 className="text-sm font-black text-white">{type === 'epreuve' ? 'Générer une épreuve type corrigée' : 'Générer des exercices'}</h2>
+              </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="text-[11px] font-bold text-slate-400">
@@ -680,10 +680,10 @@ export default function ExerciseGenerator() {
           <section className="bg-slate-900 border border-indigo-800/50 rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
-                <h2 className="text-sm font-black text-white flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <Icon name="lightbulb" size={16} className="text-indigo-400" />
-                  10 invites de révision sur votre sujet
-                </h2>
+                  <h2 className="text-sm font-black text-white">10 invites de révision sur votre sujet</h2>
+                </div>
                 <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
                   Cliquez sur une invite : elle est écrite dans le Tuteur IA, prête à être envoyée.
                   Elles sont conservées avec votre génération.
@@ -749,10 +749,10 @@ export default function ExerciseGenerator() {
         {/* Historique */}
         {history.length > 0 && (
           <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <Icon name="clock" size={16} className="text-blue-400" />
-              Mes générations récentes
-            </h2>
+              <h2 className="text-sm font-black text-white">Mes générations récentes</h2>
+            </div>
             <div className="mt-3 space-y-2">
               {history.map((entry) => {
                 const isOpen = openHistory === entry.id;

@@ -123,6 +123,29 @@ app.get('/download/apk', (_req, res) => {
 // ── Frontend statique (production) ─────────────────────────────────────
 const distDir = path.join(__dirname, '..', 'dist');
 if (fs.existsSync(distDir)) {
+  const indexPath = path.join(distDir, 'index.html');
+
+  // Google Tag Manager est injecté côté serveur uniquement quand un vrai
+  // conteneur est configuré. Aucun identifiant n'est inventé par défaut.
+  const rawGtmId = String(process.env.GTM_ID || '').trim();
+  const gtmId = /^GTM-[A-Z0-9]+$/.test(rawGtmId) ? rawGtmId : '';
+  const gtmSnippet = gtmId
+    ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');</script>
+    <noscript><iframe class="gtm-noscript" src="https://www.googletagmanager.com/ns.html?id=${gtmId}" height="0" width="0" title="Google Tag Manager"></iframe></noscript>`
+    : '';
+  const indexHtmlWithGtm = gtmId
+    ? fs.readFileSync(indexPath, 'utf8').replace('<!-- GTM_PLACEHOLDER -->', gtmSnippet)
+    : null;
+
+  const sendAppIndex = (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    if (indexHtmlWithGtm) {
+      res.type('html').send(indexHtmlWithGtm);
+      return;
+    }
+    res.sendFile(indexPath);
+  };
+
   // Les fichiers de /assets ont des noms hachés : cache immutable sans risque.
   // La WebView Android les garde ainsi entre deux lancements de l'APK.
   app.use('/assets', express.static(path.join(distDir, 'assets'), {
@@ -130,6 +153,7 @@ if (fs.existsSync(distDir)) {
     immutable: true,
     index: false
   }));
+  if (gtmId) app.get('/index.html', sendAppIndex);
   app.use(express.static(distDir, {
     maxAge: '1h',
     index: false,
@@ -141,8 +165,7 @@ if (fs.existsSync(distDir)) {
   // index.html doit toujours être revalidé pour récupérer les nouveaux hashes.
   app.use((req, res, next) => {
     if (!['GET', 'HEAD'].includes(req.method) || req.path.startsWith('/api')) return next();
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(distDir, 'index.html'));
+    sendAppIndex(req, res);
   });
 }
 
