@@ -9,6 +9,8 @@
     "dev:web": "vite",
     "build": "vite build",
     "start": "node server/index.js",
+    "start:local": "DATA_DIR=./data node server/index.js",
+    "dev:api:local": "DATA_DIR=./data node --watch server/index.js",
     "lint": "eslint .",
     "firebase:check": "node scripts/check-firebase.mjs",
     "preview": "vite preview"

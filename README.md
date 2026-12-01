@@ -19,6 +19,7 @@ Conçue avec **React 19 + Vite 8 + Tailwind CSS** et un **backend Node.js / Expr
 
 - **Développement** : `npm run dev` démarre l'API Express (`:3001`) et Vite (`:5173`) ensemble ; le proxy Vite transmet `/api` au backend.
 - **Production** : `npm run build` puis `npm start` · le serveur Express sert le frontend compilé (`dist/`) **et** l'API sur un seul port.
+- **Local avec un `.env` de production** : utilisez `npm run start:local` (ou `DATA_DIR=./data npm start`). Le chemin `/app/data` du VPS n'est pas accessible sur votre machine.
 - **Base de données** : SQLite via `better-sqlite3` (fichier unique `data/qcm.db`, sauvegardes faciles, aucun service externe).
 
 ---
