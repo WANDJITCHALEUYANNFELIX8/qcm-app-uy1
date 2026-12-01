@@ -344,57 +344,6 @@ export default function Home() {
         </>
       )}
 
-      {/* ── Contenu éditorial public : augmente la densité textuelle utile ── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14" aria-label="À propos de QCM App">
-        <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-5 sm:p-8">
-          <h2 className="text-xl sm:text-2xl font-black text-white">
-            Pourquoi utiliser QCM App pour vos évaluations ?
-          </h2>
-          <div className="mt-4 space-y-3 text-sm text-slate-400 leading-relaxed">
-            <p>
-              QCM App centralise le travail universitaire autour des unités
-              d’enseignement : vous consultez le planning de votre filière, vous
-              rejoignez une épreuve au bon moment, puis vous retrouvez votre note
-              et votre copie corrigée sans attendre un e-mail ou un affichage
-              papier.
-            </p>
-            <p>
-              Les questions et les réponses sont mélangées pour chaque candidat.
-              Cette organisation limite la copie pendant l’épreuve et permet aux
-              enseignants de proposer des rattrapages avec les mêmes notions,
-              sans révéler le sujet aux étudiants qui passeront plus tard.
-            </p>
-            <p>
-              Après la correction, le tuteur IA reprend point par point les
-              réponses manquées : il explique pourquoi une proposition était
-              fausse, rappelle la notion concernée et suggère une méthode de
-              révision. Vous progressez donc à partir de vos propres erreurs, et
-              non d’une simple note affichée sans contexte.
-            </p>
-            <p>
-              Les étudiants peuvent également déposer des cours, des résumés et
-              des annales dans leur filière. Plus la bibliothèque partagée est
-              riche, plus les équipes pédagogiques peuvent produire rapidement
-              des QCM et des exercices adaptés au programme officiel.
-            </p>
-            <p>
-              L’emploi du temps reste public : même sans compte, vous savez quelles
-              évaluations sont à venir, lesquelles sont en cours et celles qui
-              sont déjà terminées. La création d’un compte est uniquement
-              nécessaire pour passer une épreuve et conserver vos résultats.
-            </p>
-            <p>
-              L’accès aux QCM et aux corrections reste gratuit pour les étudiants
-              inscrits. Le soutien financier est entièrement volontaire : il se
-              fait depuis le portail, par Mobile Money, sans lien externe et sans
-              jamais demander votre code PIN. Chaque contribution aide à payer
-              l’hébergement, la maintenance et les services utilisés par toutes
-              les filières.
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* ── Appel à l'action final ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14 mb-6">
         <div className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-7 sm:p-10 md:p-14 text-center">
