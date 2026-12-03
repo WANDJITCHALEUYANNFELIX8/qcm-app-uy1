@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Papa from 'papaparse';
 import { createBrandedPdf, brandedAutoTable } from './utils/pdfBranding.js';
 import { api } from './services/api';
+import { downloadFileWithProgress } from './utils/downloadFile.js';
 import { parseQuestionsCsv, downloadCsvTemplate } from './utils/csvParser';
 import { getSmtpSettings, saveSmtpSettings, testSmtpConnection } from './services/emailService';
 import usePageTitle from './hooks/usePageTitle';
@@ -1225,19 +1226,11 @@ export default function AdminPanel() {
 
   const downloadAdminResource = useCallback(async (item) => {
     try {
-      const res = await fetch(`/api/resources/${item.id}/download`, {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` }
+      await downloadFileWithProgress(`/api/resources/${item.id}/download`, {
+        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` },
+        filename: item.originalName || 'ressource',
+        id: `admin-resource-${item.id}`
       });
-      if (!res.ok) throw new Error(`Erreur ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = item.originalName || 'ressource';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (err) {
       alert(`Téléchargement impossible : ${err.message}`);
     }
@@ -1753,19 +1746,11 @@ export default function AdminPanel() {
 
   const downloadBackup = async (name) => {
     try {
-      const res = await fetch(`/api/admin/backups/${encodeURIComponent(name)}`, {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` }
+      await downloadFileWithProgress(`/api/admin/backups/${encodeURIComponent(name)}`, {
+        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` },
+        filename: name,
+        id: `backup-${name}`
       });
-      if (!res.ok) throw new Error(`Erreur ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
     } catch (err) {
       alert(`Téléchargement impossible : ${err.message}`);
     }

@@ -16,6 +16,7 @@ import OfflineBanner from './components/ui/OfflineBanner';
 import UpdateBanner from './components/ui/UpdateBanner';
 import OfflineDataBanner from './components/ui/OfflineDataBanner';
 import ScrollProgress from './components/ui/ScrollProgress.jsx';
+import DownloadProgress from './components/ui/DownloadProgress.jsx';
 import Home from './components/pages/Home';
 import UeCatalog from './components/pages/UeCatalog';
 import UeDetail from './components/pages/UeDetail';
@@ -88,6 +89,7 @@ export default function App() {
     <Router>
       <ScrollToTop />
       <AdminShortcut />
+      <DownloadProgress />
       <Routes>
         {/* Accueil public (présentation, stats, prochaines évaluations) */}
         <Route path="/" element={<Layout><Home /></Layout>} />

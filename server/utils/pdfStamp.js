@@ -7,7 +7,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOGO_PATH = path.join(__dirname, '..', '..', 'public', 'logo.png');
 const SITE_NAME = 'QCM App';
 const SITE_URL = 'https://qcm-app.duckdns.org';
-const INVITE_LINE = `${SITE_NAME} — ${SITE_URL} — Rejoignez la plateforme pour vos évaluations, corrections et révisions.`;
+const SITE_TAGLINE = 'Ressources, évaluations et révision assistée par IA';
+const INVITE_LINE = `${SITE_NAME} • ${SITE_URL} • Retrouvez des ressources, des évaluations et un accompagnement de révision assisté par IA.`;
 
 let logoBytesCache = null;
 
@@ -66,7 +67,7 @@ async function addBrandPage(pdfDoc, { logoImage, font, bold, pageSize, title, su
 
   const textX = logoImage ? margin + 64 : margin;
   page.drawText(SITE_NAME, { x: textX, y: h - 48, size: 28, font: bold, color: rgb(1, 1, 1) });
-  page.drawText('Plateforme d’évaluation QCM en ligne', { x: textX, y: h - 68, size: 11, font, color: rgb(0.75, 0.86, 0.99) });
+  page.drawText(SITE_TAGLINE, { x: textX, y: h - 68, size: 11, font, color: rgb(0.75, 0.86, 0.99) });
   page.drawText(SITE_URL, { x: textX, y: h - 84, size: 10, font, color: rgb(0.58, 0.64, 0.72) });
 
   let y = h - 160;
@@ -103,7 +104,7 @@ async function addBrandPage(pdfDoc, { logoImage, font, bold, pageSize, title, su
   let ty = boxTop - boxPadding - 12;
   for (const raw of paragraphLines) {
     if (!raw) { ty -= 6; continue; }
-    const isHeading = raw.startsWith('Propriété') || raw.startsWith('Document téléchargé') || raw.startsWith('Invitation');
+    const isHeading = raw.startsWith('Propriété') || raw.startsWith('Source du téléchargement') || raw.startsWith('Invitation');
     page.drawText(raw, {
       x: margin + boxPadding,
       y: ty,
@@ -152,26 +153,27 @@ export async function stampPdfBuffer(inputBuffer, { originalName = '', title = '
     const owner = String(uploaderName || 'son auteur/propriétaire').slice(0, 120);
     const ueText = ue ? `UE : ${String(ue).slice(0, 40)}` : '';
     const typeText = resourceType ? `Type : ${String(resourceType).slice(0, 40)}` : '';
-    const subtitle = [ueText, typeText].filter(Boolean).join(' · ') || 'Document partagé sur la plateforme QCM App';
+    const subtitle = [ueText, typeText].filter(Boolean).join(' • ') || 'Document consulté via la plateforme QCM App';
 
+    const ownerLabel = owner || 'son auteur, ses ayants droit ou le déposant';
     const coverParagraphs = [
-      'Propriété du document',
-      `Ce document reste la propriété de ${owner}. Son contenu, sa mise en forme et ses droits appartiennent à son auteur/propriétaire d’origine.`,
-      'Document téléchargé depuis QCM App',
-      `Ce fichier a été téléchargé depuis ${SITE_NAME} (${SITE_URL}), la plateforme d’évaluation et de révision pour étudiants.`,
-      'Invitation',
-      `Rejoignez ${SITE_NAME} sur ${SITE_URL} pour accéder aux QCM, corrections, ressources et outils de révision.`
+      'Propriété du contenu',
+      `Ce document demeure la propriété de ses auteurs et ayants droit, notamment les enseignants concernés le cas échéant. ${SITE_NAME} ne revendique aucun droit sur son contenu, sa mise en forme ou sa diffusion. Le déposant (${ownerLabel}) a partagé ce fichier via la plateforme.`,
+      'Source du téléchargement',
+      `Ce fichier a été téléchargé depuis ${SITE_NAME} (${SITE_URL}), une plateforme permettant de consulter des ressources et documents, de s’entraîner aux évaluations et de bénéficier d’un accompagnement à la révision assisté par intelligence artificielle.`,
+      'Invitation à rejoindre la plateforme',
+      `Pour accéder aux ressources, documents, évaluations et outils de révision assistée par IA, rejoignez ${SITE_NAME} sur ${SITE_URL}.`
     ];
     const closingParagraphs = [
-      'Propriété du document',
-      `Ce document reste la propriété de ${owner}. QCM App l’héberge uniquement comme ressource partagée.`,
-      'Document téléchargé depuis QCM App',
-      `Téléchargé via ${SITE_NAME} — ${SITE_URL}. Merci de respecter les droits de l’auteur/propriétaire.`,
-      'Invitation',
-      `Vous préparez vos évaluations ? Rejoignez ${SITE_NAME} : ${SITE_URL}.`
+      'Propriété du contenu',
+      `Ce document demeure la propriété de ses auteurs et ayants droit, notamment les enseignants concernés le cas échéant. ${SITE_NAME} ne revendique aucun droit sur ce contenu.`,
+      'Source du téléchargement',
+      `Document téléchargé depuis ${SITE_NAME} (${SITE_URL}). Merci de respecter les droits des auteurs, enseignants et ayants droit.`,
+      'Invitation à rejoindre la plateforme',
+      `Découvrez ${SITE_NAME} sur ${SITE_URL} pour consulter des ressources, des documents, vous entraîner aux évaluations et réviser avec l’aide de l’IA.`
     ];
 
-    const footerNote = `Document partagé via ${SITE_NAME} (${SITE_URL}) — Propriété de l’auteur/propriétaire — Rejoignez la plateforme.`;
+    const footerNote = `Document téléchargé via ${SITE_NAME} (${SITE_URL}) • Contenu propriété de ses auteurs/ayants droit • ${SITE_NAME} ne revendique aucun droit.`;
 
     // Page de clôture d'abord (ajoutée à la fin)
     await addBrandPage(pdfDoc, { logoImage, font, bold, pageSize, title: 'Merci d’utiliser QCM App', subtitle: docTitle, paragraphs: closingParagraphs, footerNote });

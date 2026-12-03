@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, getSession } from '../services/api';
+import { downloadFileWithProgress } from '../utils/downloadFile.js';
 import usePageTitle from '../hooks/usePageTitle';
 import {
   RESOURCE_TYPES,
@@ -142,22 +143,11 @@ export default function StudentResources() {
     setError('');
     try {
       const token = getSession()?.token;
-      const res = await fetch(`/api/resources/${item.id}/download`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      await downloadFileWithProgress(`/api/resources/${item.id}/download`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        filename: item.originalName || 'ressource',
+        id: `resource-${item.id}`
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Téléchargement impossible.');
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = item.originalName || 'ressource';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (err) {
       setError(err.message || 'Téléchargement impossible.');
     }

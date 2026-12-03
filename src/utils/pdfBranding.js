@@ -7,8 +7,8 @@ import autoTable from 'jspdf-autotable';
 
 export const SITE_NAME = 'QCM App';
 export const SITE_URL = 'https://qcm-app.duckdns.org';
-export const BRAND_TAGLINE = 'Plateforme d’évaluation QCM en ligne';
-export const BRAND_INVITE = `Document généré par ${SITE_NAME} — ${SITE_URL} — Rejoignez la plateforme pour vos évaluations, corrections et révisions.`;
+export const BRAND_TAGLINE = 'Ressources, évaluations et révision assistée par IA';
+export const BRAND_INVITE = `Document généré par ${SITE_NAME} • ${SITE_URL} • Propriété de ${SITE_NAME} • Plateforme de ressources, documents, évaluations et révision assistée par IA.`;
 
 let logoDataUrlPromise = null;
 
