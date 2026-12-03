@@ -262,7 +262,13 @@ router.get('/:id/download', async (req, res) => {
   if (isPdf) {
     try {
       const raw = fs.readFileSync(fullPath);
-      const stamped = await stampPdfBuffer(raw, { originalName });
+      const stamped = await stampPdfBuffer(raw, {
+        originalName,
+        title: row.title || originalName,
+        uploaderName: row.uploaderName || '',
+        ue: row.ue || '',
+        resourceType: row.type || ''
+      });
       const safeAscii = originalName.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, '');
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(originalName)}`);
