@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import Papa from 'papaparse';
+import { createBrandedPdf, brandedAutoTable } from './utils/pdfBranding.js';
 import { api } from './services/api';
 import { parseQuestionsCsv, downloadCsvTemplate } from './utils/csvParser';
 import { getSmtpSettings, saveSmtpSettings, testSmtpConnection } from './services/emailService';
@@ -29,6 +28,8 @@ const SECTIONS = [
   { id: 'rankings', label: 'Classements', icon: 'trophy', group: 'Suivi des étudiants', desc: 'Classements par salle (filière + niveau) et exports' },
   { id: 'resources', label: 'Ressources', icon: 'book', group: 'Partage & contact', desc: 'Modération des documents partagés par les étudiants' },
   { id: 'messages', label: 'Messages', icon: 'chat', group: 'Partage & contact', desc: 'Suggestions et signalements des étudiants' },
+  { id: 'donations', label: 'Dons', icon: 'heart', group: 'Outils', desc: 'Suivi des dons SasPay, statuts et montants reçus' },
+  { id: 'audit', label: "Journal d'audit", icon: 'shield', group: 'Outils', desc: 'Historique des actions sensibles d’administration' },
   { id: 'backups', label: 'Sauvegardes', icon: 'download', group: 'Outils', desc: 'Copies de sécurité de la base SQLite' },
   { id: 'smtp', label: 'Paramètres SMTP', icon: 'settings', group: 'Outils', desc: 'Service email de récupération de mot de passe' }
 ];
@@ -286,6 +287,13 @@ export default function AdminPanel() {
   const [loadingBackups, setLoadingBackups] = useState(true);
   const [creatingBackup, setCreatingBackup] = useState(false);
 
+  // ── Dons & audit ───────────────────────────────────────────────────────
+  const [donations, setDonations] = useState([]);
+  const [donationsSummary, setDonationsSummary] = useState(null);
+  const [loadingDonations, setLoadingDonations] = useState(true);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [loadingAudit, setLoadingAudit] = useState(true);
+
   // ── Messages & suggestions ─────────────────────────────────────────────
   const [feedbacks, setFeedbacks] = useState([]);
   const [fbCategory, setFbCategory] = useState('');
@@ -475,6 +483,29 @@ export default function AdminPanel() {
     }
   }, []);
 
+  const fetchDonations = useCallback(async () => {
+    try {
+      const data = await api('/admin/donations', { auth: 'admin' });
+      setDonations(Array.isArray(data.donations) ? data.donations : []);
+      setDonationsSummary(data.summary || null);
+    } catch (err) {
+      console.warn('Erreur chargement dons :', err);
+    } finally {
+      setLoadingDonations(false);
+    }
+  }, []);
+
+  const fetchAuditLogs = useCallback(async () => {
+    try {
+      const data = await api('/admin/audit-logs', { auth: 'admin' });
+      setAuditLogs(Array.isArray(data.logs) ? data.logs : []);
+    } catch (err) {
+      console.warn('Erreur chargement audit :', err);
+    } finally {
+      setLoadingAudit(false);
+    }
+  }, []);
+
   const fetchAiUsage = useCallback(async () => {
     try {
       const data = await api('/admin/ai-usage', { auth: 'admin' });
@@ -573,6 +604,8 @@ export default function AdminPanel() {
     const load = async () => {
       if (activeSection === 'analytics') await fetchAnalytics(analyticsFilters);
       if (activeSection === 'backups') await fetchBackups();
+      if (activeSection === 'donations') await fetchDonations();
+      if (activeSection === 'audit') await fetchAuditLogs();
       if (activeSection === 'ai') await fetchAiUsage();
       if (activeSection === 'rankings') await fetchRankings(rankingFilters);
       if (activeSection === 'catalogue') await fetchCatalogue();
@@ -586,6 +619,8 @@ export default function AdminPanel() {
     activeSection,
     fetchAnalytics,
     fetchBackups,
+    fetchDonations,
+    fetchAuditLogs,
     fetchAiUsage,
     fetchRankings,
     fetchCatalogue,
@@ -1508,19 +1543,23 @@ export default function AdminPanel() {
         alert('Aucun résultat.');
         return;
       }
-      const docPdf = new jsPDF();
-      docPdf.setFontSize(14);
-      docPdf.text(`Procès-Verbal Officiel des Résultats · ${testLabel}`, 14, 14);
-      docPdf.setFontSize(9);
-      docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
-      autoTable(docPdf, {
-        startY: 28,
+      const { doc, startY } = await createBrandedPdf({
+        title: 'Procès-verbal des résultats',
+        subtitle: testLabel,
+        metaLines: [
+          `Généré le ${new Date().toLocaleString('fr-FR')}`,
+          `Total étudiants : ${rows.length}`
+        ]
+      });
+      brandedAutoTable(doc, {
+        startY,
         head: [['Étudiant', 'Email', 'Score', 'Note /20', 'Type', 'Date']],
         body: rows,
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [30, 58, 138] }
-      });
-      docPdf.save(`PV_${(testLabel || quizId).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      }, { title: `PV résultats · ${testLabel}` });
+      doc.save(`PV_${(testLabel || quizId).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
     } catch (err) {
       console.error('[admin] exportPDF:', err);
       alert(`Export PDF impossible : ${err?.message || 'erreur inattendue'}`);
@@ -1647,18 +1686,21 @@ export default function AdminPanel() {
     URL.revokeObjectURL(url);
   };
 
-  const exportRankingsPDF = () => {
+  const exportRankingsPDF = async () => {
     try {
       if (!rankings.length) {
         alert('Aucun classement à exporter.');
         return;
       }
 
-      const docPdf = new jsPDF();
-      docPdf.setFontSize(14);
-      docPdf.text('Classements par salle', 14, 14);
-      docPdf.setFontSize(9);
-      docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
+      const { doc, startY } = await createBrandedPdf({
+        title: 'Classements par salle',
+        subtitle: 'Synthèse des performances par faculté, filière, UE et session',
+        metaLines: [
+          `Généré le ${new Date().toLocaleString('fr-FR')}`,
+          `Groupes : ${sortedRankings.length}`
+        ]
+      });
 
       const body = [];
       sortedRankings.forEach((group) => {
@@ -1681,14 +1723,15 @@ export default function AdminPanel() {
         });
       });
 
-      autoTable(docPdf, {
-        startY: 28,
+      brandedAutoTable(doc, {
+        startY,
         head: [['Rang', 'Étudiant', 'Score', 'Note /20', 'Type', 'Tentatives']],
         body,
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [30, 58, 138] }
-      });
-      docPdf.save(`Classements_par_salle_${new Date().toISOString().slice(0, 10)}.pdf`);
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      }, { title: 'Classements par salle' });
+      doc.save(`Classements_par_salle_${new Date().toISOString().slice(0, 10)}.pdf`);
     } catch (err) {
       console.error('[admin] exportRankingsPDF:', err);
       alert(`Export PDF impossible : ${err?.message || 'erreur inattendue'}`);
@@ -5748,6 +5791,139 @@ export default function AdminPanel() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ════════════ DONS ════════════ */}
+          {activeSection === 'donations' && (
+            <div className="space-y-6">
+              <div className={`${card} p-6 flex flex-col md:flex-row md:items-center justify-between gap-4`}>
+                <div>
+                  <h3 className="text-sm font-black text-white flex items-center gap-2">
+                    <Icon name="heart" size={18} className="text-rose-400" />
+                    Suivi des dons SasPay
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Historique local des paiements initiés depuis la plateforme. Les montants confirmés correspondent aux statuts SUCCESS.
+                  </p>
+                </div>
+                <button onClick={() => { setLoadingDonations(true); fetchDonations(); }} className={btnSecondary}>
+                  <Icon name="refresh" size={13} /> Actualiser
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  { label: 'Total dons', value: donationsSummary?.total ?? '—', color: 'text-white' },
+                  { label: 'Confirmés', value: donationsSummary?.successCount ?? '—', color: 'text-emerald-400' },
+                  { label: 'En attente', value: donationsSummary?.pendingCount ?? '—', color: 'text-amber-400' },
+                  { label: 'Montant reçu', value: `${Number(donationsSummary?.totalSuccess || 0).toLocaleString('fr-FR')} FCFA`, color: 'text-blue-400' }
+                ].map((s) => (
+                  <div key={s.label} className={`${card} p-4`}>
+                    <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">{s.label}</p>
+                    <p className={`text-lg font-black mt-1 ${s.color}`}>{s.value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className={`${card} overflow-hidden`}>
+                <div className="px-6 py-4 border-b border-slate-800">
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider">Transactions ({donations.length})</h3>
+                </div>
+                {loadingDonations ? (
+                  <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement des dons…</p>
+                ) : donations.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-10">Aucun don enregistré pour le moment.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full text-xs">
+                      <thead>
+                        <tr className="bg-slate-950 border-b border-slate-800 text-slate-500 uppercase text-[10px] tracking-wider">
+                          <th className="py-2.5 px-4 text-left">Date</th>
+                          <th className="py-2.5 px-4 text-left">Donateur</th>
+                          <th className="py-2.5 px-4 text-left">Réseau</th>
+                          <th className="py-2.5 px-4 text-right">Montant</th>
+                          <th className="py-2.5 px-4 text-left">Statut</th>
+                          <th className="py-2.5 px-4 text-left">Motif</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {donations.map((d) => (
+                          <tr key={d.id || d.paymentId} className="hover:bg-slate-950/60 transition">
+                            <td className="py-3 px-4 text-slate-400 whitespace-nowrap">{formatDate(d.createdAt)}</td>
+                            <td className="py-3 px-4 text-slate-300">
+                              <div className="font-bold">{d.donorName || 'Donateur'}</div>
+                              <div className="text-[10px] text-slate-500">{d.phoneMasked || ''}</div>
+                            </td>
+                            <td className="py-3 px-4 text-slate-400 uppercase">{d.network || '—'}</td>
+                            <td className="py-3 px-4 text-right font-bold text-white">{Number(d.amount || 0).toLocaleString('fr-FR')} {d.currency || 'FCFA'}</td>
+                            <td className="py-3 px-4">
+                              <span className={`px-2 py-1 rounded-full text-[10px] font-black uppercase ${
+                                d.status === 'SUCCESS' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
+                                d.status === 'PENDING' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30' :
+                                'bg-red-500/15 text-red-400 border border-red-500/30'
+                              }`}>{d.status || '—'}</span>
+                            </td>
+                            <td className="py-3 px-4 text-slate-500 max-w-[280px] truncate" title={d.statusReason || ''}>{d.statusReason || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ════════════ JOURNAL D'AUDIT ════════════ */}
+          {activeSection === 'audit' && (
+            <div className="space-y-6">
+              <div className={`${card} p-6 flex flex-col md:flex-row md:items-center justify-between gap-4`}>
+                <div>
+                  <h3 className="text-sm font-black text-white flex items-center gap-2">
+                    <Icon name="shield" size={18} className="text-blue-400" />
+                    Journal d’audit
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Actions sensibles enregistrées côté serveur pour le suivi administratif.
+                  </p>
+                </div>
+                <button onClick={() => { setLoadingAudit(true); fetchAuditLogs(); }} className={btnSecondary}>
+                  <Icon name="refresh" size={13} /> Actualiser
+                </button>
+              </div>
+              <div className={`${card} overflow-hidden`}>
+                {loadingAudit ? (
+                  <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement du journal…</p>
+                ) : auditLogs.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-10">Aucune action enregistrée pour le moment.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full text-xs">
+                      <thead>
+                        <tr className="bg-slate-950 border-b border-slate-800 text-slate-500 uppercase text-[10px] tracking-wider">
+                          <th className="py-2.5 px-4 text-left">Date</th>
+                          <th className="py-2.5 px-4 text-left">Acteur</th>
+                          <th className="py-2.5 px-4 text-left">Action</th>
+                          <th className="py-2.5 px-4 text-left">Entité</th>
+                          <th className="py-2.5 px-4 text-left">Détails</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {auditLogs.map((l) => (
+                          <tr key={l.id} className="hover:bg-slate-950/60 transition">
+                            <td className="py-3 px-4 text-slate-400 whitespace-nowrap">{formatDate(l.createdAt)}</td>
+                            <td className="py-3 px-4 text-slate-300">{l.actorName || l.actorType || 'admin'}</td>
+                            <td className="py-3 px-4 font-bold text-white">{l.action}</td>
+                            <td className="py-3 px-4 text-slate-400">{[l.entity, l.entityId].filter(Boolean).join(' · ') || '—'}</td>
+                            <td className="py-3 px-4 text-slate-500 max-w-[320px] truncate" title={l.details || ''}>{l.details || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
