@@ -466,6 +466,47 @@ db.exec(`
     ON users(referralCode) WHERE referralCode <> '';
 `);
 
+// ── Dons (suivi local des paiements SasPay) ───────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS donations (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    paymentId       TEXT UNIQUE,
+    amount          INTEGER NOT NULL,
+    currency        TEXT DEFAULT 'XAF',
+    network         TEXT DEFAULT '',
+    phoneMasked     TEXT DEFAULT '',
+    donorName       TEXT DEFAULT '',
+    donorEmail      TEXT DEFAULT '',
+    status          TEXT DEFAULT 'PENDING',
+    statusReason    TEXT DEFAULT '',
+    checkoutUrl     TEXT DEFAULT '',
+    rawInitiate     TEXT DEFAULT '',
+    rawVerify       TEXT DEFAULT '',
+    createdAt       TEXT NOT NULL,
+    updatedAt       TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_donations_status ON donations(status, createdAt);
+  CREATE INDEX IF NOT EXISTS idx_donations_payment ON donations(paymentId);
+`);
+
+// ── Journal d'audit admin ─────────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    actorType TEXT DEFAULT 'admin',
+    actorId   TEXT DEFAULT '',
+    actorName TEXT DEFAULT '',
+    action    TEXT NOT NULL,
+    entity    TEXT DEFAULT '',
+    entityId  TEXT DEFAULT '',
+    details   TEXT DEFAULT '',
+    ip        TEXT DEFAULT '',
+    createdAt TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(createdAt);
+  CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
+`);
+
 // ── Catalogue initial : facultés et filières ───────────────────────────
 // Seules les valeurs par défaut sont créées ici. L'administration peut
 // ensuite ajouter d'autres facultés/filières depuis son panneau.

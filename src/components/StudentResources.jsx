@@ -52,6 +52,7 @@ export default function StudentResources() {
   const [ue, setUe] = useState(ueParam);
   const [type, setType] = useState('cours');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -191,11 +192,16 @@ export default function StudentResources() {
   }, [resources]);
 
   const groupedResources = useMemo(() => {
-    const visible = typeFilter === 'all'
-      ? resources
-      : resources.filter((item) => normalizeResourceType(item.type) === typeFilter);
+    const q = searchQuery.trim().toLowerCase();
+    const visible = resources.filter((item) => {
+      const typeOk = typeFilter === 'all' || normalizeResourceType(item.type) === typeFilter;
+      if (!typeOk) return false;
+      if (!q) return true;
+      const hay = `${item.title || ''} ${item.description || ''} ${item.ue || ''} ${item.originalName || ''} ${item.uploaderName || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
     return groupResourcesByUe(visible);
-  }, [resources, typeFilter]);
+  }, [resources, typeFilter, searchQuery]);
 
   const visibleCount = groupedResources.reduce(
     (sum, group) => sum + group.items.length,
@@ -393,33 +399,47 @@ export default function StudentResources() {
           </div>
 
           {!loading && resources.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-4 mb-5">
-              <button
-                type="button"
-                onClick={() => setTypeFilter('all')}
-                className={`text-[10px] font-black px-2.5 py-1.5 rounded-lg border transition ${
-                  typeFilter === 'all'
-                    ? 'bg-blue-600 text-white border-blue-500'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-600 hover:text-white'
-                }`}
-              >
-                Tous ({resources.length})
-              </button>
-              {RESOURCE_TYPES.filter((entry) => countsByType[entry.value]).map((entry) => (
+            <div className="mt-4 mb-5 space-y-3">
+              <div className="relative">
+                <Icon name="search" size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher un document, une UE, un auteur..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none focus:border-blue-600 transition"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
                 <button
-                  key={entry.value}
                   type="button"
-                  onClick={() => setTypeFilter(entry.value)}
-                  className={`inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1.5 rounded-lg border transition ${
-                    typeFilter === entry.value
+                  onClick={() => setTypeFilter('all')}
+                  className={`text-[10px] font-black px-2.5 py-1.5 rounded-lg border transition ${
+                    typeFilter === 'all'
                       ? 'bg-blue-600 text-white border-blue-500'
                       : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-600 hover:text-white'
                   }`}
                 >
-                  <Icon name={entry.icon} size={11} />
-                  {entry.label} ({countsByType[entry.value]})
+                  Tous ({resources.length})
                 </button>
-              ))}
+                {RESOURCE_TYPES.filter((entry) => countsByType[entry.value]).map((entry) => (
+                  <button
+                    key={entry.value}
+                    type="button"
+                    onClick={() => setTypeFilter(entry.value)}
+                    className={`inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1.5 rounded-lg border transition ${
+                      typeFilter === entry.value
+                        ? 'bg-blue-600 text-white border-blue-500'
+                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-600 hover:text-white'
+                    }`}
+                  >
+                    <Icon name={entry.icon} size={11} />
+                    {entry.label} ({countsByType[entry.value]})
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-500">
+                Les documents PDF téléchargés incluent automatiquement la signature QCM App invitant à rejoindre la plateforme.
+              </p>
             </div>
           )}
 

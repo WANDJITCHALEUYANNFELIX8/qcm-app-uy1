@@ -15,6 +15,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import { db } from '../db.js';
 
 const router = Router();
 
@@ -202,6 +203,46 @@ function failureInfo(body) {
   };
 }
 
+function maskPhone(phone) {
+  const p = asText(phone, 30).replace(/\D/g, '');
+  if (p.length < 4) return '***';
+  return `${'*'.repeat(Math.max(0, p.length - 2))}${p.slice(-2)}`;
+}
+
+function recordDonation({ paymentId, amount, network, phone, donorName, donorEmail, status, statusReason = '', checkoutUrl = '', rawInitiate = '', rawVerify = '' }) {
+  if (!paymentId) return;
+  const now = new Date().toISOString();
+  try {
+    db.prepare(`
+      INSERT INTO donations (paymentId, amount, currency, network, phoneMasked, donorName, donorEmail, status, statusReason, checkoutUrl, rawInitiate, rawVerify, createdAt, updatedAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(paymentId) DO UPDATE SET
+        status=excluded.status,
+        statusReason=CASE WHEN excluded.statusReason <> '' THEN excluded.statusReason ELSE donations.statusReason END,
+        checkoutUrl=CASE WHEN excluded.checkoutUrl <> '' THEN excluded.checkoutUrl ELSE donations.checkoutUrl END,
+        rawVerify=CASE WHEN excluded.rawVerify <> '' THEN excluded.rawVerify ELSE donations.rawVerify END,
+        updatedAt=excluded.updatedAt
+    `).run(
+      asText(paymentId, 100),
+      Number(amount) || 0,
+      SASPAY_CURRENCY,
+      asText(network, 40),
+      maskPhone(phone),
+      asText(donorName, 80),
+      safeEmail(donorEmail),
+      asText(status || 'PENDING', 40).toUpperCase(),
+      asText(statusReason, 500),
+      asText(checkoutUrl, 2000),
+      asText(rawInitiate, 4000),
+      asText(rawVerify, 4000),
+      now,
+      now
+    );
+  } catch (err) {
+    console.error('[donations] DB record error:', err?.message || err);
+  }
+}
+
 /**
  * GET /api/donations/options
  * Réseaux disponibles et exigences OTP pré-paiement pour le Cameroun.
@@ -322,6 +363,17 @@ router.post('/initiate', async (req, res) => {
       console.error('[donations] SasPay sans id:', JSON.stringify(data));
       return res.status(502).json({ error: 'Réponse de paiement invalide. Merci de réessayer.' });
     }
+    recordDonation({
+      paymentId: result.paymentId,
+      amount,
+      network,
+      phone,
+      donorName: `${first} ${last}`.trim(),
+      donorEmail: email,
+      status: result.status || 'PENDING',
+      checkoutUrl: result.checkoutUrl || '',
+      rawInitiate: JSON.stringify({ status: result.status, hasCheckout: Boolean(result.checkoutUrl) })
+    });
     return res.json(result);
   } catch (err) {
     const aborted = err?.name === 'AbortError';
@@ -371,10 +423,19 @@ router.get('/status/:id', async (req, res) => {
       }
     }
 
-    return res.json({
-      ...paymentResult(body, id),
-      ...failureInfo(detail)
+    const result = { ...paymentResult(body, id), ...failureInfo(detail) };
+    recordDonation({
+      paymentId: id,
+      amount: Number(body?.amount) || 0,
+      network: asText(body?.network, 40),
+      phone: asText(body?.customer?.phone || body?.phone, 30),
+      donorName: asText(body?.customer?.first_name ? `${body.customer.first_name} ${body.customer.last_name || ''}` : '', 80),
+      donorEmail: asText(body?.customer?.email, 120),
+      status: result.status,
+      statusReason: result.failureReason || '',
+      rawVerify: JSON.stringify({ status: result.status, failureReason: result.failureReason || '' })
     });
+    return res.json(result);
   } catch (err) {
     const aborted = err?.name === 'AbortError';
     console.error('[donations] Erreur verify:', aborted ? 'timeout' : err?.message || err);
@@ -407,10 +468,19 @@ router.post('/confirm-otp/:id', async (req, res) => {
     if (!sr.ok) {
       return sendSasPayError(res, 'confirm-otp', sr, data, 'Code de confirmation invalide ou non applicable.');
     }
-    return res.json({
-      ...paymentResult(body, id),
-      ...failureInfo(body)
+    const result = { ...paymentResult(body, id), ...failureInfo(body) };
+    recordDonation({
+      paymentId: id,
+      amount: Number(body?.amount) || 0,
+      network: asText(body?.network, 40),
+      phone: asText(body?.customer?.phone || body?.phone, 30),
+      donorName: asText(body?.customer?.first_name ? `${body.customer.first_name} ${body.customer.last_name || ''}` : '', 80),
+      donorEmail: asText(body?.customer?.email, 120),
+      status: result.status,
+      statusReason: result.failureReason || '',
+      rawVerify: JSON.stringify({ status: result.status, source: 'confirm-otp' })
     });
+    return res.json(result);
   } catch (err) {
     const aborted = err?.name === 'AbortError';
     console.error('[donations] Erreur confirm-otp:', aborted ? 'timeout' : err?.message || err);
@@ -440,7 +510,19 @@ router.post('/retry/:id', async (req, res) => {
     if (!sr.ok) {
       return sendSasPayError(res, 'retry', sr, data, 'Impossible de relancer ce paiement.');
     }
-    return res.json(paymentResult(body, id));
+    const result = paymentResult(body, id);
+    recordDonation({
+      paymentId: id,
+      amount: Number(body?.amount) || 0,
+      network: asText(body?.network, 40),
+      phone: asText(body?.customer?.phone || body?.phone, 30),
+      donorName: asText(body?.customer?.first_name ? `${body.customer.first_name} ${body.customer.last_name || ''}` : '', 80),
+      donorEmail: asText(body?.customer?.email, 120),
+      status: result.status,
+      checkoutUrl: result.checkoutUrl || '',
+      rawVerify: JSON.stringify({ status: result.status, source: 'retry' })
+    });
+    return res.json(result);
   } catch (err) {
     const aborted = err?.name === 'AbortError';
     console.error('[donations] Erreur retry:', aborted ? 'timeout' : err?.message || err);

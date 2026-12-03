@@ -14,6 +14,7 @@ import {
   deleteAdminToken
 } from '../auth.js';
 import { createBackup, listBackups, backupPath, deleteBackup } from '../backup.js';
+import { logAudit } from '../utils/audit.js';
 import { buildRankingGroups } from '../ranking.js';
 import {
   normalizeFaculte,
@@ -155,6 +156,7 @@ router.delete('/students/:id', requireAdmin, (req, res) => {
   if (result.changes === 0) {
     return res.status(404).json({ error: 'Étudiant introuvable.' });
   }
+  logAudit(req, { action: 'student.delete', entity: 'user', entityId: req.params.id });
   res.json({ success: true });
 });
 
@@ -793,9 +795,10 @@ router.get('/backups', requireAdmin, (_req, res) => {
   res.json({ backups: listBackups() });
 });
 
-router.post('/backups', requireAdmin, async (_req, res) => {
+router.post('/backups', requireAdmin, async (req, res) => {
   try {
     const backup = await createBackup('manuel');
+    logAudit(req, { action: 'backup.create', entity: 'backup', entityId: backup?.name || '' });
     res.status(201).json({ success: true, backup });
   } catch (err) {
     console.error('[backup] Échec de création :', err);
@@ -816,11 +819,57 @@ router.delete('/backups/:name', requireAdmin, (req, res) => {
     if (!deleteBackup(req.params.name)) {
       return res.status(404).json({ error: 'Sauvegarde introuvable.' });
     }
+    logAudit(req, { action: 'backup.delete', entity: 'backup', entityId: req.params.name });
     res.json({ success: true });
   } catch (err) {
     console.error('[backup] Échec de suppression :', err);
     res.status(500).json({ error: 'Impossible de supprimer la sauvegarde.' });
   }
+});
+
+// ── Dons (suivi local) ───────────────────────────────────────────────
+router.get('/donations', requireAdmin, (req, res) => {
+  const status = String(req.query.status || '').trim().toUpperCase();
+  const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
+  const where = [];
+  const params = [];
+  if (status) { where.push('status = ?'); params.push(status); }
+  const sql = `
+    SELECT id, paymentId, amount, currency, network, phoneMasked, donorName, donorEmail,
+           status, statusReason, checkoutUrl, createdAt, updatedAt
+    FROM donations
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+    ORDER BY datetime(createdAt) DESC
+    LIMIT ?
+  `;
+  params.push(limit);
+  const rows = db.prepare(sql).all(...params);
+  const summary = db.prepare(`
+    SELECT
+      COUNT(*) AS total,
+      COALESCE(SUM(CASE WHEN status='SUCCESS' THEN amount ELSE 0 END),0) AS totalSuccess,
+      COALESCE(SUM(CASE WHEN status='PENDING' THEN 1 ELSE 0 END),0) AS pendingCount,
+      COALESCE(SUM(CASE WHEN status='FAILED' THEN 1 ELSE 0 END),0) AS failedCount,
+      COALESCE(SUM(CASE WHEN status='SUCCESS' THEN 1 ELSE 0 END),0) AS successCount
+    FROM donations
+  `).get();
+  res.json({ donations: rows, summary });
+});
+
+// ── Journal d'audit ──────────────────────────────────────────────────
+router.get('/audit-logs', requireAdmin, (req, res) => {
+  const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
+  const action = String(req.query.action || '').trim();
+  const where = [];
+  const params = [];
+  if (action) { where.push('action LIKE ?'); params.push(`%${action}%`); }
+  const rows = db.prepare(`
+    SELECT * FROM audit_logs
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+    ORDER BY datetime(createdAt) DESC
+    LIMIT ?
+  `).all(...params, limit);
+  res.json({ logs: rows });
 });
 
 export default router;

@@ -415,6 +415,25 @@ export default function StudentDashboard() {
 
   const weakestUe = progressionUes[0] || null;
   const weakFocus = weakestUe?.weak?.[0]?.topic || '';
+  const globalStats = useMemo(() => {
+    if (!myResults.length) return null;
+    let earned = 0;
+    let total = 0;
+    let passed = 0;
+    myResults.forEach((r) => {
+      const s = Number(r.score) || 0;
+      const t = Number(r.total) || 0;
+      earned += s;
+      total += t;
+      if (t > 0 && (s / t) * 20 >= 10) passed += 1;
+    });
+    const avg20 = total ? (earned / total) * 20 : 0;
+    return {
+      copies: myResults.length,
+      avg20: avg20.toFixed(2),
+      passRate: Math.round((passed / myResults.length) * 100)
+    };
+  }, [myResults]);
 
   if (!currentUser) return null;
 
@@ -558,6 +577,23 @@ export default function StudentDashboard() {
             </div>
             <span className="text-[11px] font-bold text-slate-400">{myResults.length} copie(s) analysée(s)</span>
           </div>
+
+          {globalStats && (
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3 text-center">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Moyenne</p>
+                <p className="text-lg font-black text-white">{globalStats.avg20}<span className="text-xs text-slate-400">/20</span></p>
+              </div>
+              <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3 text-center">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Réussite</p>
+                <p className="text-lg font-black text-emerald-400">{globalStats.passRate}%</p>
+              </div>
+              <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3 text-center">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Copies</p>
+                <p className="text-lg font-black text-blue-400">{globalStats.copies}</p>
+              </div>
+            </div>
+          )}
 
           {progressionUes.length === 0 ? (
             <div className="mt-4">

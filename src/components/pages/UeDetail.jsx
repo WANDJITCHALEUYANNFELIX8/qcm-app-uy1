@@ -6,6 +6,7 @@ import usePageTitle from '../../hooks/usePageTitle';
 import Icon from '../ui/icons.jsx';
 import { Breadcrumbs } from '../ui/Feedback.jsx';
 import { resourceTypeIcon, resourceTypeLabel } from '../../constants/resourceTypes.js';
+import { isFavorite, toggleFavorite } from '../../utils/favorites.js';
 import {
   QUIZ_STATUS_META,
   groupResultsByUe,
@@ -45,6 +46,8 @@ export default function UeDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [nowTs, setNowTs] = useState(0);
+  const [favState, setFavState] = useState(() => ({ code, value: isFavorite('ue', code) }));
+  const fav = favState.code === code ? favState.value : isFavorite('ue', code);
 
   const scope = useMemo(() => {
     const params = new URLSearchParams();
@@ -176,13 +179,26 @@ export default function UeDetail() {
                 {ue.filiere || user?.filiere || ''} · {ue.niveau || user?.niveau || ''}
               </p>
             </div>
-            <Link
-              to={`/resources?ue=${encodeURIComponent(code)}`}
-              className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-4 py-2.5 rounded-xl transition"
-            >
-              <Icon name="upload" size={14} />
-              Déposer un document dans cette UE
-            </Link>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setFavState({ code, value: toggleFavorite('ue', code, { code, label: ue.label || '' }) })}
+                className={`inline-flex items-center gap-2 text-xs font-black px-4 py-2.5 rounded-xl border transition ${
+                  fav ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+                }`}
+                title={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              >
+                <Icon name="star" size={14} />
+                {fav ? 'Favori' : 'Ajouter aux favoris'}
+              </button>
+              <Link
+                to={`/resources?ue=${encodeURIComponent(code)}`}
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-4 py-2.5 rounded-xl transition"
+              >
+                <Icon name="upload" size={14} />
+                Déposer un document dans cette UE
+              </Link>
+            </div>
           </div>
         </div>
 
