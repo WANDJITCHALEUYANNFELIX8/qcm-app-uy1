@@ -407,6 +407,10 @@ ensureColumn('feedback', 'repliedAt', 'TEXT');
 ensureColumn('feedback', 'repliedBy', "TEXT DEFAULT 'admin'");
 // Dix invites de révision générées pour chaque épreuve d'un étudiant.
 ensureColumn('student_exercises', 'revisionPrompts', "TEXT DEFAULT '[]'");
+ensureColumn('student_exercises', 'status', "TEXT DEFAULT 'done'");
+ensureColumn('student_exercises', 'error', "TEXT DEFAULT ''");
+ensureColumn('student_exercises', 'title', "TEXT DEFAULT ''");
+ensureColumn('student_exercises', 'updatedAt', "TEXT DEFAULT ''");
 
 db.exec(`
   -- Jetons FCM des étudiants (notifications push Android)

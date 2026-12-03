@@ -4,6 +4,7 @@ import { api, getSession } from '../services/api';
 import usePageTitle from '../hooks/usePageTitle';
 import { pathwayFor } from '../utils/studentProfile.js';
 import Icon from './ui/icons.jsx';
+import AiMarkdown from './ai/AiMarkdown.jsx';
 
 const MAX_FILE_MB = 25;
 
@@ -44,6 +45,15 @@ function typeBadge(type) {
   return TYPE_STYLES[type] || TYPE_STYLES.autre;
 }
 
+function RichText({ content, className = '' }) {
+  if (!content) return null;
+  return (
+    <div className={`text-sm text-slate-100 leading-relaxed [&_.ai-markdown]:text-inherit [&_.ai-markdown_p]:my-1 [&_.ai-markdown_ul]:my-1 [&_.ai-markdown_ol]:my-1 [&_.katex]:text-inherit ${className}`}>
+      <AiMarkdown content={String(content)} />
+    </div>
+  );
+}
+
 function ExerciseCard({ exercise, index, open, onToggle }) {
   const type = exercise.type || 'autre';
   const hasOptions = Array.isArray(exercise.options) && exercise.options.length > 0;
@@ -62,9 +72,9 @@ function ExerciseCard({ exercise, index, open, onToggle }) {
         <span className="text-[11px] font-black text-slate-500">#{index + 1}</span>
       </div>
 
-      <p className="text-sm font-bold text-slate-100 leading-relaxed mt-3 whitespace-pre-wrap">
-        {exercise.enonce}
-      </p>
+      <div className="mt-3">
+        <RichText content={exercise.enonce} className="font-semibold" />
+      </div>
 
       {hasOptions && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
@@ -80,7 +90,9 @@ function ExerciseCard({ exercise, index, open, onToggle }) {
                 }`}
               >
                 <strong className="mr-1">{option.label}.</strong>
-                {option.text}
+                <span className="inline [&_.ai-markdown]:inline [&_.ai-markdown_p]:inline [&_.ai-markdown_p]:m-0">
+                  <AiMarkdown content={String(option.text || '')} />
+                </span>
                 {isCorrect && (
                   <span className="ml-1.5 inline-flex items-center gap-1 text-[10px] font-black uppercase">
                     <Icon name="check" size={10} strokeWidth={3} />
@@ -110,7 +122,7 @@ function ExerciseCard({ exercise, index, open, onToggle }) {
                 <Icon name="check-circle" size={11} />
                 Réponse
               </p>
-              <p className="text-xs text-slate-100 leading-relaxed whitespace-pre-wrap">{exercise.reponse}</p>
+              <RichText content={exercise.reponse} />
             </div>
           )}
 
@@ -120,9 +132,11 @@ function ExerciseCard({ exercise, index, open, onToggle }) {
                 <Icon name="list" size={11} />
                 Étapes
               </p>
-              <ol className="list-decimal list-inside space-y-1">
+              <ol className="list-decimal list-inside space-y-1.5">
                 {exercise.etapes.map((step, i) => (
-                  <li key={i} className="text-xs text-slate-300 leading-relaxed">{step}</li>
+                  <li key={i} className="text-xs text-slate-300 leading-relaxed">
+                    <span className="inline [&_.ai-markdown]:inline [&_.ai-markdown_p]:inline [&_.ai-markdown_p]:m-0"><AiMarkdown content={String(step)} /></span>
+                  </li>
                 ))}
               </ol>
             </div>
@@ -134,7 +148,7 @@ function ExerciseCard({ exercise, index, open, onToggle }) {
                 <Icon name="lightbulb" size={11} />
                 Explication
               </p>
-              <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">{exercise.explication}</p>
+              <RichText content={exercise.explication} className="text-slate-200" />
             </div>
           )}
         </div>
@@ -164,6 +178,7 @@ export default function ExerciseGenerator() {
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
+  const printRef = useRef(null);
 
   const [searchParams] = useSearchParams();
   const [prompt, setPrompt] = useState(() => {
@@ -176,6 +191,7 @@ export default function ExerciseGenerator() {
   const [count, setCount] = useState(5);
   const [difficulte, setDifficulte] = useState('moyenne');
   const [generating, setGenerating] = useState(false);
+  const [generationJob, setGenerationJob] = useState(null); // { id, status, error }
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -341,6 +357,63 @@ export default function ExerciseGenerator() {
     }
   }, [openTutorWith]);
 
+  const applyGenerationResult = useCallback(async (item, { openTutor = false } = {}) => {
+    const exercisesList = Array.isArray(item?.exercises) ? item.exercises : [];
+    setExercises(exercisesList);
+    setRevealed({});
+    const createdId = Number(item?.id) || null;
+    setGenerationId(createdId);
+    setNotice(item?.title ? `${item.title} : ${exercisesList.length} exercice(s) prêts.` : `${exercisesList.length} exercice(s) généré(s) à partir de vos documents.`);
+    await loadHistory();
+    if (createdId && (openTutor || wantsRevisionPrompts)) {
+      await loadRevisionPrompts(createdId, { openTutor });
+    }
+  }, [loadHistory, loadRevisionPrompts, wantsRevisionPrompts]);
+
+  useEffect(() => {
+    if (generationJob?.id) return;
+    const pending = history.find((h) => h.status === 'pending' || h.status === 'running');
+    if (pending) {
+      queueMicrotask(() => {
+        setGenerating(true);
+        setGenerationJob({ id: pending.id, status: pending.status, error: '' });
+      });
+    }
+  }, [history, generationJob?.id]);
+
+  useEffect(() => {
+    if (!generationJob?.id || !['pending', 'running'].includes(generationJob.status)) return undefined;
+    let active = true;
+    const poll = async () => {
+      try {
+        const data = await api(`/exercises/history/${generationJob.id}`, { auth: 'student' });
+        const item = data?.item;
+        if (!active || !item) return;
+        if (item.status === 'done') {
+          setGenerationJob(null);
+          setGenerating(false);
+          await applyGenerationResult(item, { openTutor: wantsRevisionPrompts });
+        } else if (item.status === 'error') {
+          setGenerationJob(null);
+          setGenerating(false);
+          setError(item.error || 'La génération a échoué.');
+          await loadHistory();
+        } else {
+          setGenerationJob({ id: item.id, status: item.status, error: '' });
+        }
+      } catch (err) {
+        if (active) {
+          setGenerationJob(null);
+          setGenerating(false);
+          setError(err.message || 'Impossible de suivre la génération.');
+        }
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 3000);
+    return () => { active = false; clearInterval(timer); };
+  }, [generationJob?.id, generationJob?.status, applyGenerationResult, loadHistory, wantsRevisionPrompts]);
+
   const handleGenerate = async (e) => {
     e.preventDefault();
     setError('');
@@ -348,6 +421,7 @@ export default function ExerciseGenerator() {
     setRevisionError('');
     setRevisionPrompts([]);
     setGenerationId(null);
+    setGenerationJob(null);
     if (documents.length === 0) {
       setError('Déposez d’abord au moins un document de cours.');
       return;
@@ -366,22 +440,76 @@ export default function ExerciseGenerator() {
           difficulte
         }
       });
-      setExercises(Array.isArray(data.exercises) ? data.exercises : []);
-      setRevealed({});
-      const createdId = Number(data.id) || null;
-      setGenerationId(createdId);
-      if (data.documentQuota) setDocumentQuota(data.documentQuota);
-      setNotice(
-        `${(data.exercises || []).length} exercice(s) généré(s) à partir de vos documents.`
-      );
-      await loadHistory();
-      if (createdId && wantsRevisionPrompts) {
-        await loadRevisionPrompts(createdId, { openTutor: true });
+      if (data?.documentQuota) setDocumentQuota(data.documentQuota);
+
+      // Compat: ancienne API synchrone
+      if (Array.isArray(data?.exercises)) {
+        await applyGenerationResult(data, { openTutor: wantsRevisionPrompts });
+        setGenerating(false);
+        return;
       }
+
+      if (data?.id && (data.status === 'pending' || data.status === 'running')) {
+        setNotice('Analyse des documents en cours. QCM App prépare votre document en arrière-plan…');
+        setGenerationJob({ id: Number(data.id), status: data.status, error: '' });
+        return; // polling prendra le relais
+      }
+
+      throw new Error(data?.error || 'Réponse de génération inattendue.');
     } catch (err) {
       setError(err.message || 'La génération a échoué.');
-    } finally {
       setGenerating(false);
+    }
+  };
+
+  const downloadPdf = async () => {
+    const node = printRef.current;
+    if (!node) return;
+    setNotice('Préparation du PDF en cours…');
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf')
+      ]);
+      const canvas = await html2canvas(node, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#0f172a',
+        windowWidth: node.scrollWidth,
+      });
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      let y = margin;
+      let remaining = imgH;
+      // First page
+      pdf.addImage(imgData, 'JPEG', margin, y, usableW, imgH, undefined, 'FAST');
+      remaining -= (pageH - margin * 2);
+      while (remaining > 0) {
+        y -= (pageH - margin * 2);
+        pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', margin, y, usableW, imgH, undefined, 'FAST');
+        remaining -= (pageH - margin * 2);
+      }
+      // Branding footer on each page
+      const total = pdf.getNumberOfPages();
+      for (let i = 1; i <= total; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setTextColor(100);
+        pdf.text(`QCM App • ${window.location.origin} • Document généré par QCM App`, margin, pageH - 5);
+        pdf.text(`${i}/${total}`, pageW - margin - 10, pageH - 5);
+      }
+      const name = `exercices-qcm-app-${new Date().toISOString().slice(0,10)}.pdf`;
+      pdf.save(name);
+      setNotice('PDF téléchargé.');
+    } catch (err) {
+      console.warn('[exercises] Export PDF impossible :', err);
+      setError('Export PDF impossible. Utilisez Imprimer / PDF.');
     }
   };
 
@@ -647,20 +775,59 @@ export default function ExerciseGenerator() {
               </button>
             </form>
 
+            {generating && (
+              <div className="bg-slate-900 border border-indigo-800/50 rounded-2xl p-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-black text-white">Génération en arrière-plan</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      {generationJob?.status === 'running'
+                        ? 'L’IA a analysé vos documents. QCM App structure et met en forme le document…'
+                        : 'Analyse de vos documents en cours. L’IA renvoie les données structurées, puis QCM App reconstruit le document.'}
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                    {generationJob?.status === 'running' ? 'Mise en forme' : 'Analyse'}
+                  </span>
+                </div>
+                <div className="mt-3 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div className={`h-full bg-indigo-500 transition-all duration-700 ${generationJob?.status === 'running' ? 'w-4/5' : 'w-2/5'} animate-pulse`} />
+                </div>
+              </div>
+            )}
+
             {exercises.length > 0 && (
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
                   <h2 className="text-sm font-black text-white">
-                    Exercices générés ({exercises.length})
+                    {generationJob ? 'Document généré' : 'Exercices générés'} ({exercises.length})
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => setRevealed({})}
-                    className="text-[11px] font-bold text-slate-400 hover:text-white transition"
-                  >
-                    Tout masquer
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={downloadPdf}
+                      className="text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg transition"
+                    >
+                      Télécharger PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="text-[11px] font-bold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg transition"
+                    >
+                      Imprimer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRevealed({})}
+                      className="text-[11px] font-bold text-slate-400 hover:text-white transition"
+                    >
+                      Tout masquer
+                    </button>
+                  </div>
                 </div>
+                <div ref={printRef} className="space-y-3 bg-slate-950/30 rounded-2xl p-1">
                 {exercises.map((exercise, index) => (
                   <ExerciseCard
                     key={index}
@@ -670,6 +837,7 @@ export default function ExerciseGenerator() {
                     onToggle={() => toggleReveal(`gen:${index}`)}
                   />
                 ))}
+                </div>
               </div>
             )}
           </section>
@@ -764,13 +932,21 @@ export default function ExerciseGenerator() {
                         onClick={() => setOpenHistory(isOpen ? null : entry.id)}
                         className="min-w-0 flex-1 text-left"
                       >
-                        <p className="text-xs font-bold text-slate-200 truncate">
-                          {TYPE_SHORT[entry.type] || 'Exercices'} · {entry.exercises.length} exercice(s)
+                        <p className="text-xs font-bold text-slate-200 truncate flex items-center gap-2">
+                          <span className="truncate">{entry.title || TYPE_SHORT[entry.type] || 'Exercices'} · {entry.exercises.length} exercice(s)</span>
+                          {entry.status === 'pending' || entry.status === 'running' ? (
+                            <span className="shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">En cours</span>
+                          ) : entry.status === 'error' ? (
+                            <span className="shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">Erreur</span>
+                          ) : null}
                         </p>
                         <p className="text-[10px] text-slate-500 mt-0.5 truncate">
                           {new Date(entry.createdAt).toLocaleString('fr-FR')}
                           {entry.prompt ? ` · ${entry.prompt}` : ''}
                         </p>
+                        {entry.status === 'error' && entry.error ? (
+                          <p className="text-[10px] text-red-400 mt-0.5 truncate">{entry.error}</p>
+                        ) : null}
                       </button>
                       <button
                         type="button"

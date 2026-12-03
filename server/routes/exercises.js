@@ -20,7 +20,7 @@ import path from 'node:path';
 import { db, DATA_DIR } from '../db.js';
 import { requireStudent } from '../auth.js';
 import {
-  getConfig, generateReply, generateWithDocumentBudget, logAiRequest, configuredKeyCount
+  getConfig, generateReply, generateWithDocumentBudget, logAiRequest, configuredKeyCount, documentContext
 } from './ai.js';
 import { extractText } from '../textExtract.js';
 
@@ -387,6 +387,137 @@ router.delete('/documents/:id', requireStudent, (req, res) => {
 });
 
 // ── Génération d'exercices ───────────────────────────────────────────
+function buildGenerationPrompt({ type, count, difficulte, discipline, user, prompt }) {
+  const typeInstruction = type === 'mixte'
+    ? 'Alterne les formats : au moins un QCM, un QRO et un exercice de calcul.'
+    : type === 'epreuve'
+      ? 'Rédige une épreuve type d’examen complète, structurée en parties progressives, avec un corrigé détaillé pour chaque question.'
+      : `Tous les exercices doivent être du type : ${TYPE_LABELS[type] || type}.`;
+
+  const system = [
+    `Tu es un professeur de ${discipline} expérimenté qui prépare des exercices corrigés.`,
+    'Tu t’appuies STRICTEMENT sur les documents de référence fournis : n’invente aucune notion, donnée ou résultat absent du cours.',
+    '',
+    'Règles de sortie (IMPORTANT pour compatibilité) :',
+    '1. Réponds UNIQUEMENT avec un JSON valide, sans texte autour, sans Markdown.',
+    '2. Utilise exactement ce schéma :',
+    '{"title":"...","exercises":[{"type":"qcm|qro|calcul|vrai_faux|epreuve|autre","enonce":"...","options":[{"label":"A","text":"..."}],"reponse":"...","explication":"...","etapes":["..."],"difficulte":"facile|moyenne|difficile"}]}',
+    '3. "title" est un titre court du sujet (max 80 caractères).',
+    '4. "enonce", "reponse", "explication", "etapes" peuvent contenir du Markdown et des formules LaTeX entre $...$ ou $$...$$.',
+    '5. Pour un QCM : exactement 4 options A,B,C,D, une seule bonne réponse ; "reponse" contient uniquement la lettre.',
+    '6. Pour vrai/faux : options A="Vrai", B="Faux" ; "reponse" contient A ou B.',
+    '7. Pour calcul/QRO/épreuve/autre : "options" doit être [].',
+    '8. Pas de doublon, pas de contenu hors sujet.',
+    `9. ${typeInstruction}`,
+    `10. Difficulté demandée : ${difficulte}.`,
+    `11. Génère exactement ${count} exercice(s).`
+  ].join('\n');
+
+  const message = [
+    `Génère ${count} exercice(s) de ${discipline}${type === 'epreuve' ? ' sous forme d’épreuve type d’examen corrigée' : ''}.`,
+    `Filière : ${user.filiere || discipline} · Niveau : ${normalizeLevel(user.niveau)}.`,
+    prompt ? `Consignes de l'étudiant : ${prompt}` : '',
+    `Documents de référence :`
+  ].filter(Boolean).join('\n\n');
+
+  return { system, message };
+}
+
+function parseExercisesFromAi(text, fallbackType, count) {
+  const parsed = extractJson(text);
+  const rawExercises = Array.isArray(parsed?.exercises)
+    ? parsed.exercises
+    : (Array.isArray(parsed) ? parsed : []);
+  const seen = new Set();
+  const exercises = [];
+  for (const raw of rawExercises) {
+    const exercise = normalizeExercise(raw, fallbackType);
+    if (!exercise) continue;
+    const key = exercise.enonce
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    exercises.push(exercise);
+    if (exercises.length >= count) break;
+  }
+  const title = cleanText(parsed?.title || parsed?.titre || '', 120);
+  return { exercises, title };
+}
+
+async function runExerciseGeneration(jobId, payload) {
+  const { user, cfg, documents, type, count, prompt, difficulte, reservedDocs } = payload;
+  const discipline = disciplineOf(user);
+  const startedAt = new Date().toISOString();
+  db.prepare('UPDATE student_exercises SET status = ?, error = ?, updatedAt = ? WHERE id = ?')
+    .run('running', '', startedAt, jobId);
+
+  try {
+    const { system, message } = buildGenerationPrompt({ type, count, difficulte, discipline, user, prompt, documents });
+    const result = await generateWithDocumentBudget({
+      documents,
+      system,
+      buildMessage: (context) => `${message}${context}`,
+      cfg,
+      maxTokens: Math.min(cfg.maxOutputTokens, 1200 + count * 260),
+      temperature: 0.25,
+      json: true
+    });
+
+    logAiRequest({
+      userId: user.id,
+      contextKey: 'student-exercises',
+      status: 'ok',
+      provider: result.provider,
+      model: result.model,
+      usage: result.usage
+    });
+
+    let { exercises, title } = parseExercisesFromAi(result.text, type, count);
+
+    if (exercises.length === 0) {
+      const retry = await generateReply({
+        system: system + '\n\nIMPORTANT: renvoie uniquement le JSON valide, sans aucun texte avant ou après.',
+        messages: [{ role: 'user', content: `${message}${documentContext(documents, Math.min(4000, Number(cfg.maxContextChars) || 10000))}\n\nRenvoie uniquement le JSON.` }],
+        cfg,
+        maxTokens: Math.min(cfg.maxOutputTokens, 1000 + count * 220),
+        temperature: 0.2,
+        json: true
+      });
+      logAiRequest({ userId: user.id, contextKey: 'student-exercises-retry', status: 'ok', provider: retry.provider, model: retry.model, usage: retry.usage });
+      ({ exercises, title } = parseExercisesFromAi(retry.text, type, count));
+    }
+
+    if (exercises.length === 0) {
+      if (reservedDocs) releaseExamDocs(user.id, reservedDocs);
+      db.prepare('UPDATE student_exercises SET status = ?, error = ?, updatedAt = ? WHERE id = ?')
+        .run('error', "L'IA n'a pas renvoyé d'exercices exploitables. Reformulez la demande ou sélectionnez des documents plus courts.", new Date().toISOString(), jobId);
+      return;
+    }
+
+    const finalTitle = title || (type === 'epreuve' ? 'Épreuve type générée' : 'Exercices générés');
+    db.prepare(`
+      UPDATE student_exercises
+      SET content = ?, provider = ?, status = ?, error = ?, title = ?, updatedAt = ?
+      WHERE id = ?
+    `).run(JSON.stringify(exercises), result.provider || '', 'done', '', finalTitle, new Date().toISOString(), jobId);
+  } catch (err) {
+    if (reservedDocs) releaseExamDocs(user.id, reservedDocs);
+    logAiRequest({ userId: user.id, contextKey: 'student-exercises', status: 'error' });
+    console.warn('[exercises] Génération impossible :', String(err?.message || err).slice(0, 200));
+    const msg = err?.code === 'request_too_large'
+      ? 'Les documents sont trop volumineux. Sélectionnez moins de documents ou des extraits plus courts.'
+      : Number(err?.status) === 429
+        ? 'Le service IA est momentanément saturé. Réessayez dans un instant.'
+        : "La génération a échoué. Vérifiez vos documents ou réessayez dans un instant.";
+    db.prepare('UPDATE student_exercises SET status = ?, error = ?, updatedAt = ? WHERE id = ?')
+      .run('error', msg, new Date().toISOString(), jobId);
+  }
+}
+
 router.post('/generate', requireStudent, async (req, res) => {
   const reason = accessError(req.user);
   if (reason) return res.status(403).json({ error: reason });
@@ -413,7 +544,6 @@ router.post('/generate', requireStudent, async (req, res) => {
     ? req.body.difficulte
     : 'moyenne';
 
-  // Une épreuve type utilise au maximum deux documents par jour.
   const maxDocuments = type === 'epreuve' ? EXAM_DOCUMENT_LIMIT : 5;
   let ids = Array.isArray(req.body?.documentIds)
     ? req.body.documentIds.map((id) => Number(id)).filter(Number.isFinite)
@@ -459,137 +589,83 @@ router.post('/generate', requireStudent, async (req, res) => {
     reservedDocs = documents.length;
   }
 
-  const typeInstruction = type === 'mixte'
-    ? 'Alterne les formats : au moins un QCM, un QRO et un exercice de calcul.'
-    : type === 'epreuve'
-      ? 'Rédige une épreuve type d’examen complète, structurée en parties progressives, avec un corrigé détaillé pour chaque question.'
-      : `Tous les exercices doivent être du type : ${TYPE_LABELS[type]}.`;
-
-  const discipline = disciplineOf(req.user);
-  const system = [
-    `Tu es un professeur de ${discipline} expérimenté qui prépare des épreuves et des exercices pour ses étudiants.`,
-    'Tu rédiges en français, avec une rigueur irréprochable et sans aucune ambiguïté.',
-    'Tu t’appuies STRICTEMENT sur les documents de référence fournis : n’invente aucune notion, aucune donnée et aucun résultat absent du cours.',
+  const now = new Date().toISOString();
+  const info = db.prepare(`
+    INSERT INTO student_exercises
+      (userId, filiere, niveau, type, prompt, documentIds, content, provider, createdAt, status, error, title, updatedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    req.user.id,
+    req.user.filiere || '',
+    normalizeLevel(req.user.niveau),
+    type,
+    prompt,
+    documents.map((doc) => doc.id).join(','),
+    '[]',
     '',
-    'Règles de fond :',
-    `1. ${typeInstruction}`,
-    '2. Énoncés clairs, autonomes et progressifs ; les notations scientifiques sont en texte simple lisible.',
-    '3. Chaque exercice DOIT comporter une réponse ou correction exacte, puis une explication pédagogique.',
-    '4. Pour un QCM : exactement 4 options A, B, C, D, une seule bonne réponse, distracteurs crédibles.',
-    '5. Pour un calcul : indique les étapes clés du raisonnement et le résultat final.',
-    '6. Pour un QRO, une épreuve type ou un exercice libre : fournis un corrigé modèle détaillé.',
-    '7. Aucun doublon, aucun exercice hors sujet, aucune question piège sans intérêt pédagogique.',
-    `8. Difficulté demandée : ${difficulte}.`,
-    '9. Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour ni balises Markdown.',
+    now,
+    'pending',
     '',
-    'Schéma attendu :',
-    '{"exercises":[{"type":"qcm|qro|calcul|vrai_faux|epreuve|autre","enonce":"...","options":[{"label":"A","text":"..."}],"reponse":"...","explication":"...","etapes":["..."],"difficulte":"facile|moyenne|difficile"}]}',
-    'Le champ "options" n’est rempli que pour les QCM et vrai/faux. Pour les autres types, laisse-le vide.',
-    'Pour un QCM, "reponse" contient la lettre de la bonne réponse (A, B, C ou D).'
-  ].join('\n');
+    'Génération en cours…',
+    now
+  );
 
-  const buildMessage = (context) => [
-    `Génère ${count} exercice(s) de ${discipline}${type === 'epreuve' ? ' sous forme d’épreuve type d’examen corrigée' : ''}.`,
-    `Filière : ${req.user.filiere || discipline} · Niveau : ${normalizeLevel(req.user.niveau)}.`,
-    prompt ? `Consignes de l'étudiant : ${prompt}` : '',
-    `Documents de référence :${context}`
-  ].filter(Boolean).join('\n\n');
+  const jobId = Number(info.lastInsertRowid);
+  res.status(202).json({
+    success: true,
+    id: jobId,
+    status: 'pending',
+    type,
+    documentQuota: examDocQuota(req.user.id)
+  });
 
-  try {
-    const result = await generateWithDocumentBudget({
+  setImmediate(() => {
+    runExerciseGeneration(jobId, {
+      user: req.user,
+      cfg: getConfig(),
       documents,
-      system,
-      buildMessage,
-      cfg,
-      maxTokens: Math.min(cfg.maxOutputTokens, 900 + count * 220),
-      temperature: 0.3,
-      json: true
-    });
-
-    logAiRequest({
-      userId: req.user.id,
-      contextKey: 'student-exercises',
-      status: 'ok',
-      provider: result.provider,
-      model: result.model,
-      usage: result.usage
-    });
-
-    const parsed = extractJson(result.text);
-    const rawExercises = Array.isArray(parsed?.exercises)
-      ? parsed.exercises
-      : (Array.isArray(parsed) ? parsed : []);
-
-    const seen = new Set();
-    const exercises = [];
-    rawExercises.forEach((raw) => {
-      const exercise = normalizeExercise(raw, type);
-      if (!exercise) return;
-      const key = exercise.enonce
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim();
-      if (!key || seen.has(key)) return;
-      seen.add(key);
-      exercises.push(exercise);
-    });
-
-    if (exercises.length === 0) {
-      if (reservedDocs) releaseExamDocs(req.user.id, reservedDocs);
-      return res.status(502).json({
-        error: "L'IA n'a pas renvoyé d'exercices exploitables. Reformulez la demande ou vérifiez vos documents."
-      });
-    }
-
-    const finalExercises = exercises.slice(0, count);
-    const now = new Date().toISOString();
-    const info = db.prepare(`
-      INSERT INTO student_exercises
-        (userId, filiere, niveau, type, prompt, documentIds, content, provider, createdAt)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      req.user.id,
-      req.user.filiere || '',
-      normalizeLevel(req.user.niveau),
       type,
+      count,
       prompt,
-      documents.map((doc) => doc.id).join(','),
-      JSON.stringify(finalExercises),
-      result.provider || '',
-      now
-    );
+      difficulte,
+      reservedDocs
+    }).catch((err) => {
+      console.warn('[exercises] Erreur tâche fond :', String(err?.message || err).slice(0, 200));
+      try {
+        db.prepare('UPDATE student_exercises SET status = ?, error = ?, updatedAt = ? WHERE id = ?')
+          .run('error', 'La génération a échoué. Réessayez dans un instant.', new Date().toISOString(), jobId);
+      } catch { /* ignore */ }
+    });
+  });
+});
 
-    res.json({
-      success: true,
-      id: Number(info.lastInsertRowid),
-      exercises: finalExercises,
-      type,
-      documentQuota: examDocQuota(req.user.id),
-      providerUsed: result.provider || '',
-      tokens: {
-        usedThisMonth: monthlyTokens(),
-        budget: cfg.tokenBudget || null
-      }
-    });
-  } catch (err) {
-    if (reservedDocs) releaseExamDocs(req.user.id, reservedDocs);
-    logAiRequest({ userId: req.user.id, contextKey: 'student-exercises', status: 'error' });
-    console.warn('[exercises] Génération impossible :', String(err?.message || err).slice(0, 200));
-    if (err?.code === 'request_too_large') {
-      return res.status(413).json({ code: 'request_too_large', error: err.message });
+router.get('/history/:id', requireStudent, (req, res) => {
+  const reason = accessError(req.user);
+  if (reason) return res.status(403).json({ error: reason });
+  const row = db.prepare(`
+    SELECT id, type, prompt, documentIds, content, revisionPrompts, createdAt, status, error, title, updatedAt
+    FROM student_exercises WHERE id = ? AND userId = ?
+  `).get(req.params.id, req.user.id);
+  if (!row) return res.status(404).json({ error: 'Génération introuvable.' });
+  let exercises = [];
+  try { const parsed = JSON.parse(row.content || '[]'); if (Array.isArray(parsed)) exercises = parsed; } catch { /* ignore */ }
+  let revisionPrompts = [];
+  try { const parsed = JSON.parse(row.revisionPrompts || '[]'); if (Array.isArray(parsed)) revisionPrompts = parsed; } catch { /* ignore */ }
+  res.json({
+    item: {
+      id: row.id,
+      type: row.type,
+      prompt: row.prompt || '',
+      documentIds: String(row.documentIds || '').split(',').filter(Boolean).map(Number),
+      exercises,
+      revisionPrompts,
+      createdAt: row.createdAt,
+      status: row.status || 'done',
+      error: row.error || '',
+      title: row.title || '',
+      updatedAt: row.updatedAt || row.createdAt
     }
-    if (Number(err?.status) === 429) {
-      return res.status(429).json({
-        code: 'ai_rate_limit',
-        error: 'Le service IA est momentanément saturé. Réessayez dans un instant.'
-      });
-    }
-    res.status(502).json({
-      error: "La génération a échoué. Vérifiez vos documents ou réessayez dans un instant."
-    });
-  }
+  });
 });
 
 /**
@@ -703,7 +779,7 @@ router.get('/history', requireStudent, (req, res) => {
   if (reason) return res.status(403).json({ error: reason });
 
   const rows = db.prepare(`
-    SELECT id, type, prompt, documentIds, content, revisionPrompts, createdAt
+    SELECT id, type, prompt, documentIds, content, revisionPrompts, createdAt, status, error, title, updatedAt
     FROM student_exercises
     WHERE userId = ?
     ORDER BY createdAt DESC, id DESC
@@ -728,7 +804,11 @@ router.get('/history', requireStudent, (req, res) => {
           return Array.isArray(parsed) ? parsed : [];
         } catch { return []; }
       })(),
-      createdAt: row.createdAt
+      createdAt: row.createdAt,
+      status: row.status || 'done',
+      error: row.error || '',
+      title: row.title || '',
+      updatedAt: row.updatedAt || row.createdAt
     };
   });
 
