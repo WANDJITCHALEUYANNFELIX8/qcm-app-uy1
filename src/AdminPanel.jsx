@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import Papa from 'papaparse';
 import { api } from './services/api';
 import { parseQuestionsCsv, downloadCsvTemplate } from './utils/csvParser';
@@ -1492,34 +1492,39 @@ export default function AdminPanel() {
   };
 
   const exportPDF = async (quizId) => {
-    const data = await api(`/admin/results?quizId=${encodeURIComponent(quizId)}`, { auth: 'admin' });
-    const linked = history.find(q => q.id === quizId);
-    const testLabel = linked?.title ? `${linked.title} (${linked.ue || quizId})` : quizId;
-    const rows = data.results.map(r => [
-      r.name,
-      r.email || '-',
-      `${r.score}/${r.total}`,
-      r.total ? `${((r.score / r.total) * 20).toFixed(2)}/20` : '-',
-      r.isMakeup ? 'Rattrapage' : 'Régulier',
-      new Date(r.date).toLocaleString('fr-FR')
-    ]);
-    if (!rows.length) {
-      alert('Aucun résultat.');
-      return;
+    try {
+      const data = await api(`/admin/results?quizId=${encodeURIComponent(quizId)}`, { auth: 'admin' });
+      const linked = history.find(q => q.id === quizId);
+      const testLabel = linked?.title ? `${linked.title} (${linked.ue || quizId})` : quizId;
+      const rows = data.results.map(r => [
+        r.name,
+        r.email || '-',
+        `${r.score}/${r.total}`,
+        r.total ? `${((r.score / r.total) * 20).toFixed(2)}/20` : '-',
+        r.isMakeup ? 'Rattrapage' : 'Régulier',
+        new Date(r.date).toLocaleString('fr-FR')
+      ]);
+      if (!rows.length) {
+        alert('Aucun résultat.');
+        return;
+      }
+      const docPdf = new jsPDF();
+      docPdf.setFontSize(14);
+      docPdf.text(`Procès-Verbal Officiel des Résultats · ${testLabel}`, 14, 14);
+      docPdf.setFontSize(9);
+      docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
+      autoTable(docPdf, {
+        startY: 28,
+        head: [['Étudiant', 'Email', 'Score', 'Note /20', 'Type', 'Date']],
+        body: rows,
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [30, 58, 138] }
+      });
+      docPdf.save(`PV_${(testLabel || quizId).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
+    } catch (err) {
+      console.error('[admin] exportPDF:', err);
+      alert(`Export PDF impossible : ${err?.message || 'erreur inattendue'}`);
     }
-    const docPdf = new jsPDF();
-    docPdf.setFontSize(14);
-    docPdf.text(`Procès-Verbal Officiel des Résultats · ${testLabel}`, 14, 14);
-    docPdf.setFontSize(9);
-    docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
-    docPdf.autoTable({
-      startY: 28,
-      head: [['Étudiant', 'Email', 'Score', 'Note /20', 'Type', 'Date']],
-      body: rows,
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [30, 58, 138] }
-    });
-    docPdf.save(`PV_${(testLabel || quizId).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
   };
 
   /**
@@ -1643,46 +1648,51 @@ export default function AdminPanel() {
   };
 
   const exportRankingsPDF = () => {
-    if (!rankings.length) {
-      alert('Aucun classement à exporter.');
-      return;
-    }
+    try {
+      if (!rankings.length) {
+        alert('Aucun classement à exporter.');
+        return;
+      }
 
-    const docPdf = new jsPDF();
-    docPdf.setFontSize(14);
-    docPdf.text('Classements par salle', 14, 14);
-    docPdf.setFontSize(9);
-    docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
+      const docPdf = new jsPDF();
+      docPdf.setFontSize(14);
+      docPdf.text('Classements par salle', 14, 14);
+      docPdf.setFontSize(9);
+      docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
 
-    const body = [];
-    sortedRankings.forEach((group) => {
-      body.push([
-        {
-          content: `${group.faculte} · ${group.salle} · UE ${group.ue} — ${sessionLabel(group.sessionTimestamp)} (${group.count} étudiant(s))`,
-          colSpan: 6,
-          styles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' }
-        }
-      ]);
-      group.participants.forEach((p) => {
+      const body = [];
+      sortedRankings.forEach((group) => {
         body.push([
-          p.rank,
-          p.name,
-          `${p.score}/${p.total}`,
-          Number(p.note).toFixed(2),
-          p.isMakeup ? 'Rattrapage' : 'Régulier',
-          p.attempts
+          {
+            content: `${group.faculte} · ${group.salle} · UE ${group.ue} — ${sessionLabel(group.sessionTimestamp)} (${group.count} étudiant(s))`,
+            colSpan: 6,
+            styles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' }
+          }
         ]);
+        group.participants.forEach((p) => {
+          body.push([
+            p.rank,
+            p.name,
+            `${p.score}/${p.total}`,
+            Number(p.note).toFixed(2),
+            p.isMakeup ? 'Rattrapage' : 'Régulier',
+            p.attempts
+          ]);
+        });
       });
-    });
 
-    docPdf.autoTable({
-      startY: 28,
-      head: [['Rang', 'Étudiant', 'Score', 'Note /20', 'Type', 'Tentatives']],
-      body,
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [30, 58, 138] }
-    });
-    docPdf.save(`Classements_par_salle_${new Date().toISOString().slice(0, 10)}.pdf`);
+      autoTable(docPdf, {
+        startY: 28,
+        head: [['Rang', 'Étudiant', 'Score', 'Note /20', 'Type', 'Tentatives']],
+        body,
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [30, 58, 138] }
+      });
+      docPdf.save(`Classements_par_salle_${new Date().toISOString().slice(0, 10)}.pdf`);
+    } catch (err) {
+      console.error('[admin] exportRankingsPDF:', err);
+      alert(`Export PDF impossible : ${err?.message || 'erreur inattendue'}`);
+    }
   };
 
   // ─── Sauvegardes SQLite ──────────────────────────────────────────────

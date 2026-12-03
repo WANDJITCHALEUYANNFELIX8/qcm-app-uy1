@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { api } from '../services/api';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
@@ -337,49 +337,54 @@ export default function ReviewSession() {
     };
 
     const exportCorrectionPDF = () => {
-        const doc = new jsPDF({ orientation: 'landscape' });
-        const title = quizMeta?.title || quizId;
-        doc.setFontSize(14);
-        doc.text(`Correction · ${title}`, 14, 14);
-        doc.setFontSize(9);
-        doc.text(
-            `${safeName} · UE ${quizMeta?.ue || quizId} · Score ${score}/${total} · Note ${note}/20 · ` +
-            `Généré le ${new Date().toLocaleString('fr-FR')}`,
-            14,
-            21
-        );
+        try {
+            const doc = new jsPDF({ orientation: 'landscape' });
+            const title = quizMeta?.title || quizId;
+            doc.setFontSize(14);
+            doc.text(`Correction · ${title}`, 14, 14);
+            doc.setFontSize(9);
+            doc.text(
+                `${safeName} · UE ${quizMeta?.ue || quizId} · Score ${score}/${total} · Note ${note}/20 · ` +
+                `Généré le ${new Date().toLocaleString('fr-FR')}`,
+                14,
+                21
+            );
 
-        const rows = items.map((item, index) => {
-            const optionsList = optionsListOf(item.options);
-            const selectedChoice = resolveChoice(item.selected, optionsList);
-            const correctChoice = resolveChoice(item.correct, optionsList);
-            return [
-                String(index + 1),
-                String(item.Question || '').slice(0, 220),
-                selectedChoice?.text || '—',
-                correctChoice?.text || item.correct || '—',
-                item.isOk ? 'Correct' : (selectedChoice ? 'Incorrect' : 'Sans réponse'),
-                String(item.explication || '').slice(0, 260)
-            ];
-        });
+            const rows = items.map((item, index) => {
+                const optionsList = optionsListOf(item.options);
+                const selectedChoice = resolveChoice(item.selected, optionsList);
+                const correctChoice = resolveChoice(item.correct, optionsList);
+                return [
+                    String(index + 1),
+                    String(item.Question || '').slice(0, 220),
+                    selectedChoice?.text || '—',
+                    correctChoice?.text || item.correct || '—',
+                    item.isOk ? 'Correct' : (selectedChoice ? 'Incorrect' : 'Sans réponse'),
+                    String(item.explication || '').slice(0, 260)
+                ];
+            });
 
-        doc.autoTable({
-            startY: 28,
-            head: [['N°', 'Question', 'Votre réponse', 'Bonne réponse', 'Statut', 'Explication']],
-            body: rows,
-            styles: { fontSize: 7, cellPadding: 1.5 },
-            headStyles: { fillColor: [30, 58, 138] },
-            columnStyles: {
-                0: { cellWidth: 10 },
-                1: { cellWidth: 90 },
-                2: { cellWidth: 50 },
-                3: { cellWidth: 50 },
-                4: { cellWidth: 22 },
-                5: { cellWidth: 100 }
-            }
-        });
+            autoTable(doc, {
+                startY: 28,
+                head: [['N°', 'Question', 'Votre réponse', 'Bonne réponse', 'Statut', 'Explication']],
+                body: rows,
+                styles: { fontSize: 7, cellPadding: 1.5 },
+                headStyles: { fillColor: [30, 58, 138] },
+                columnStyles: {
+                    0: { cellWidth: 10 },
+                    1: { cellWidth: 90 },
+                    2: { cellWidth: 50 },
+                    3: { cellWidth: 50 },
+                    4: { cellWidth: 22 },
+                    5: { cellWidth: 100 }
+                }
+            });
 
-        doc.save(`Correction_${String(title).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
+            doc.save(`Correction_${String(title).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
+        } catch (err) {
+            console.error('[review] export PDF:', err);
+            alert(`Export PDF impossible : ${err?.message || 'erreur inattendue'}`);
+        }
     };
 
     return (
