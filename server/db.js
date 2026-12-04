@@ -426,6 +426,7 @@ ensureColumn('student_exercises', 'status', "TEXT DEFAULT 'done'");
 ensureColumn('student_exercises', 'error', "TEXT DEFAULT ''");
 ensureColumn('student_exercises', 'title', "TEXT DEFAULT ''");
 ensureColumn('student_exercises', 'updatedAt', "TEXT DEFAULT ''");
+ensureColumn('announcements', 'expiresAt', "TEXT DEFAULT ''");
 
 db.exec(`
   -- Jetons FCM des étudiants (notifications push Android)

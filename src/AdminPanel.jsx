@@ -301,7 +301,7 @@ export default function AdminPanel() {
   const [loadingAnnouncements, setLoadingAnnouncements] = useState(false);
   const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
   const [announcementForm, setAnnouncementForm] = useState({
-    title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: ''
+    title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: '', expiresAt: ''
   });
 
   // ── Messages & suggestions ─────────────────────────────────────────────
@@ -538,7 +538,7 @@ export default function AdminPanel() {
     try {
       const data = await api('/admin/announcements', { method: 'POST', auth: 'admin', body: announcementForm });
       alert(`Annonce envoyée à ${data.recipients || 0} étudiant(s).`);
-      setAnnouncementForm({ title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: '' });
+      setAnnouncementForm({ title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: '', expiresAt: '' });
       await fetchAnnouncements();
     } catch (err) {
       alert(err.message || 'Envoi impossible.');
@@ -5857,6 +5857,12 @@ export default function AdminPanel() {
                     </label>
                   </div>
                   <label className="block">
+                    <span className="text-[11px] font-bold text-slate-400">Validité (affichée sur l’accueil jusqu’au)</span>
+                    <input type="datetime-local" value={announcementForm.expiresAt} onChange={e => setAnnouncementForm(f => ({ ...f, expiresAt: e.target.value }))}
+                      className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600" />
+                    <p className="text-[10px] text-slate-500 mt-1">Laissez vide pour une annonce sans expiration.</p>
+                  </label>
+                  <label className="block">
                     <span className="text-[11px] font-bold text-slate-400">Message *</span>
                     <textarea value={announcementForm.message} onChange={e => setAnnouncementForm(f => ({ ...f, message: e.target.value }))} rows={4} maxLength={1200}
                       className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600 resize-none" placeholder="Votre message aux étudiants…" />
@@ -5917,27 +5923,36 @@ export default function AdminPanel() {
                   <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement…</p>
                 ) : announcements.length === 0 ? (
                   <p className="text-xs text-slate-500 text-center py-10">Aucune annonce envoyée pour le moment.</p>
-                ) : (
-                  <div className="divide-y divide-slate-800">
-                    {announcements.map((a) => (
-                      <div key={a.id} className="p-4 sm:p-5 flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm font-bold text-white">{a.title}</p>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">{a.recipients || 0} destinataire(s)</span>
+                ) : (() => {
+                  // eslint-disable-next-line react-hooks/purity -- affichage statique, pas de subscription
+                  const nowMs = Date.now();
+                  return (
+                    <div className="divide-y divide-slate-800">
+                      {announcements.map((a) => (
+                        <div key={a.id} className="p-4 sm:p-5 flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-sm font-bold text-white">{a.title}</p>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">{a.recipients || 0} destinataire(s)</span>
+                              {a.expiresAt ? (
+                                Date.parse(a.expiresAt) > nowMs
+                                  ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Active</span>
+                                  : <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-400 border border-slate-500/30">Expirée</span>
+                              ) : <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Sans expiration</span>}
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-1 whitespace-pre-wrap">{a.message}</p>
+                            <p className="text-[10px] text-slate-500 mt-2">
+                              {formatDate(a.createdAt)} · {a.audience || 'Tous les étudiants'}{a.link ? ` · ${a.link}` : ''}{a.expiresAt ? ` · Expire le ${formatDate(a.expiresAt)}` : ''}
+                            </p>
                           </div>
-                          <p className="text-[11px] text-slate-400 mt-1 whitespace-pre-wrap">{a.message}</p>
-                          <p className="text-[10px] text-slate-500 mt-2">
-                            {formatDate(a.createdAt)} · {a.audience || 'Tous les étudiants'}{a.link ? ` · ${a.link}` : ''}
-                          </p>
+                          <button onClick={() => deleteAnnouncement(a.id)} aria-label="Supprimer l’annonce" className="shrink-0 w-8 h-8 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-950/50 flex items-center justify-center transition">
+                            <Icon name="trash" size={14} />
+                          </button>
                         </div>
-                        <button onClick={() => deleteAnnouncement(a.id)} aria-label="Supprimer l’annonce" className="shrink-0 w-8 h-8 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-950/50 flex items-center justify-center transition">
-                          <Icon name="trash" size={14} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}

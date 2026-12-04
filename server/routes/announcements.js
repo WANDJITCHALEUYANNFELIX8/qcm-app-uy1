@@ -22,6 +22,14 @@ function audienceLabel(row) {
     .filter(Boolean).join(' · ') || 'Tous les étudiants';
 }
 
+function normalizeExpiresAt(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const ts = Date.parse(raw);
+  if (!Number.isFinite(ts)) return '';
+  return new Date(ts).toISOString();
+}
+
 function resolveRecipients({ faculte, filiere, niveau, ue }) {
   const where = [];
   const params = [];
@@ -63,14 +71,33 @@ function resolveRecipients({ faculte, filiere, niveau, ue }) {
 
 const router = Router();
 
+router.get('/active', (_req, res) => {
+  try {
+    const nowIso = new Date().toISOString();
+    const rows = db.prepare(`
+      SELECT id, title, message, link, targetFaculte, targetFiliere, targetNiveau, targetUe, createdAt, expiresAt
+      FROM announcements
+      WHERE expiresAt IS NULL OR TRIM(expiresAt) = '' OR expiresAt > ?
+      ORDER BY createdAt DESC, id DESC
+      LIMIT 20
+    `).all(nowIso);
+    res.json({ announcements: rows.map(row => ({ ...row, audience: audienceLabel(row) })) });
+  } catch (err) {
+    console.warn('[announcements] Annonces actives indisponibles :', err.message);
+    res.status(500).json({ error: 'Impossible de charger les annonces.' });
+  }
+});
+
 router.get('/mine', requireStudent, (_req, res) => {
   try {
+    const nowIso = new Date().toISOString();
     const rows = db.prepare(`
-      SELECT id, title, message, link, targetFaculte, targetFiliere, targetNiveau, targetUe, createdAt
+      SELECT id, title, message, link, targetFaculte, targetFiliere, targetNiveau, targetUe, createdAt, expiresAt
       FROM announcements
+      WHERE expiresAt IS NULL OR TRIM(expiresAt) = '' OR expiresAt > ?
       ORDER BY createdAt DESC, id DESC
       LIMIT 50
-    `).all();
+    `).all(nowIso);
     const student = _req.user || {};
     const faculte = normalizeFaculte(student.faculte || 'FACSCIENCES');
     const filiere = clean(student.filiere).toLowerCase();
@@ -115,15 +142,22 @@ adminRouter.post('/', requireAdmin, (req, res) => {
   const niveau = clean(req.body?.niveau, 20);
   const ue = clean(req.body?.ue, 40);
   const link = clean(req.body?.link, 300);
+  const expiresAt = normalizeExpiresAt(req.body?.expiresAt);
+  if (req.body?.expiresAt && !expiresAt) {
+    return res.status(400).json({ error: "La date de validité de l'annonce est invalide." });
+  }
+  if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
+    return res.status(400).json({ error: "La date de validité doit être dans le futur." });
+  }
   const users = resolveRecipients({ faculte, filiere, niveau, ue });
 
   try {
     const now = new Date().toISOString();
     const info = db.prepare(`
       INSERT INTO announcements
-        (title, message, link, targetFaculte, targetFiliere, targetNiveau, targetUe, recipients, createdBy, createdAt)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(title, message, link, faculte, filiere, niveau, ue, users.length, req.user?.id || 'admin', now);
+        (title, message, link, targetFaculte, targetFiliere, targetNiveau, targetUe, recipients, createdBy, createdAt, expiresAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(title, message, link, faculte, filiere, niveau, ue, users.length, req.user?.id || 'admin', now, expiresAt);
     const announcementId = Number(info.lastInsertRowid);
 
     let created = 0;
