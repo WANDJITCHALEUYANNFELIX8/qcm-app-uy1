@@ -133,7 +133,7 @@ export default function DonationButton({ className = '', compact = false, varian
         stopPolling();
         setInfo('');
         if (data?.insufficientBalance) {
-          setError('Le solde Mobile Money du numéro indiqué semble insuffisant. Rechargez le compte, puis relancez la demande.');
+          setError('Votre solde Mobile Money est insuffisant. Rechargez votre compte, puis réessayez.');
         } else if (data?.notConfirmed) {
           setError('La demande n’a pas été confirmée depuis le téléphone. Vérifiez que le numéro correspond bien à l’opérateur choisi, puis relancez.');
         } else {

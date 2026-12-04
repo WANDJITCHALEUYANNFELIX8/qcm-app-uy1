@@ -29,6 +29,7 @@ const SECTIONS = [
   { id: 'rankings', label: 'Classements', icon: 'trophy', group: 'Suivi des étudiants', desc: 'Classements par salle (filière + niveau) et exports' },
   { id: 'resources', label: 'Ressources', icon: 'book', group: 'Partage & contact', desc: 'Modération des documents partagés par les étudiants' },
   { id: 'messages', label: 'Messages', icon: 'chat', group: 'Partage & contact', desc: 'Suggestions et signalements des étudiants' },
+  { id: 'announcements', label: 'Annonces', icon: 'mail', group: 'Partage & contact', desc: 'Envoyer un message ciblé aux étudiants (filière, niveau, UE)' },
   { id: 'donations', label: 'Dons', icon: 'heart', group: 'Outils', desc: 'Suivi des dons SasPay, statuts et montants reçus' },
   { id: 'audit', label: "Journal d'audit", icon: 'shield', group: 'Outils', desc: 'Historique des actions sensibles d’administration' },
   { id: 'backups', label: 'Sauvegardes', icon: 'download', group: 'Outils', desc: 'Copies de sécurité de la base SQLite' },
@@ -295,6 +296,14 @@ export default function AdminPanel() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [loadingAudit, setLoadingAudit] = useState(true);
 
+  // ── Annonces ciblées ───────────────────────────────────────────────────
+  const [announcements, setAnnouncements] = useState([]);
+  const [loadingAnnouncements, setLoadingAnnouncements] = useState(false);
+  const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
+  const [announcementForm, setAnnouncementForm] = useState({
+    title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: ''
+  });
+
   // ── Messages & suggestions ─────────────────────────────────────────────
   const [feedbacks, setFeedbacks] = useState([]);
   const [fbCategory, setFbCategory] = useState('');
@@ -507,6 +516,47 @@ export default function AdminPanel() {
     }
   }, []);
 
+  const fetchAnnouncements = useCallback(async () => {
+    setLoadingAnnouncements(true);
+    try {
+      const data = await api('/admin/announcements', { auth: 'admin' });
+      setAnnouncements(Array.isArray(data.announcements) ? data.announcements : []);
+    } catch (err) {
+      console.warn('Erreur chargement annonces :', err);
+    } finally {
+      setLoadingAnnouncements(false);
+    }
+  }, []);
+
+  const sendAnnouncement = async (e) => {
+    e.preventDefault();
+    if (!announcementForm.title.trim() || !announcementForm.message.trim()) {
+      alert('Le titre et le message sont obligatoires.');
+      return;
+    }
+    setSendingAnnouncement(true);
+    try {
+      const data = await api('/admin/announcements', { method: 'POST', auth: 'admin', body: announcementForm });
+      alert(`Annonce envoyée à ${data.recipients || 0} étudiant(s).`);
+      setAnnouncementForm({ title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: '' });
+      await fetchAnnouncements();
+    } catch (err) {
+      alert(err.message || 'Envoi impossible.');
+    } finally {
+      setSendingAnnouncement(false);
+    }
+  };
+
+  const deleteAnnouncement = async (id) => {
+    if (!window.confirm('Supprimer cette annonce et les notifications associées ?')) return;
+    try {
+      await api(`/admin/announcements/${id}`, { method: 'DELETE', auth: 'admin' });
+      await fetchAnnouncements();
+    } catch (err) {
+      alert(err.message || 'Suppression impossible.');
+    }
+  };
+
   const fetchAiUsage = useCallback(async () => {
     try {
       const data = await api('/admin/ai-usage', { auth: 'admin' });
@@ -607,6 +657,7 @@ export default function AdminPanel() {
       if (activeSection === 'backups') await fetchBackups();
       if (activeSection === 'donations') await fetchDonations();
       if (activeSection === 'audit') await fetchAuditLogs();
+      if (activeSection === 'announcements') await fetchAnnouncements();
       if (activeSection === 'ai') await fetchAiUsage();
       if (activeSection === 'rankings') await fetchRankings(rankingFilters);
       if (activeSection === 'catalogue') await fetchCatalogue();
@@ -622,6 +673,7 @@ export default function AdminPanel() {
     fetchBackups,
     fetchDonations,
     fetchAuditLogs,
+    fetchAnnouncements,
     fetchAiUsage,
     fetchRankings,
     fetchCatalogue,
@@ -5776,6 +5828,117 @@ export default function AdminPanel() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ════════════ ANNONCES CIBLÉES ════════════ */}
+          {activeSection === 'announcements' && (
+            <div className="space-y-6">
+              <div className={`${card} p-6`}>
+                <h3 className="text-sm font-black text-white flex items-center gap-2">
+                  <Icon name="mail" size={18} className="text-blue-400" />
+                  Envoyer une annonce ciblée
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Le message est envoyé comme notification aux étudiants correspondant aux filtres. Laissez un filtre vide pour cibler plus large.
+                </p>
+
+                <form onSubmit={sendAnnouncement} className="mt-5 space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Titre *</span>
+                      <input value={announcementForm.title} onChange={e => setAnnouncementForm(f => ({ ...f, title: e.target.value }))} maxLength={160}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600" placeholder="Ex: Nouvelle ressource disponible" />
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Lien optionnel</span>
+                      <input value={announcementForm.link} onChange={e => setAnnouncementForm(f => ({ ...f, link: e.target.value }))} maxLength={300}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600" placeholder="/dashboard ou /ue/INF232" />
+                    </label>
+                  </div>
+                  <label className="block">
+                    <span className="text-[11px] font-bold text-slate-400">Message *</span>
+                    <textarea value={announcementForm.message} onChange={e => setAnnouncementForm(f => ({ ...f, message: e.target.value }))} rows={4} maxLength={1200}
+                      className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600 resize-none" placeholder="Votre message aux étudiants…" />
+                  </label>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Faculté</span>
+                      <select value={announcementForm.faculte} onChange={e => setAnnouncementForm(f => ({ ...f, faculte: e.target.value, filiere: '' }))}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600">
+                        <option value="">Toutes</option>
+                        {facultes.map(f => <option key={f.id} value={f.id}>{f.nom || f.id}</option>)}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Filière</span>
+                      <select value={announcementForm.filiere} onChange={e => setAnnouncementForm(f => ({ ...f, filiere: e.target.value }))}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600">
+                        <option value="">Toutes</option>
+                        {catalogFilieres.filter(f => !announcementForm.faculte || f.faculte === announcementForm.faculte).map(f => (
+                          <option key={`${f.faculte}-${f.label}`} value={f.label}>{f.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Niveau</span>
+                      <select value={announcementForm.niveau} onChange={e => setAnnouncementForm(f => ({ ...f, niveau: e.target.value }))}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600">
+                        <option value="">Tous</option>
+                        {NIVEAUX_DEFAULT.map(n => <option key={n} value={n}>{n}</option>)}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">UE (optionnel)</span>
+                      <input value={announcementForm.ue} onChange={e => setAnnouncementForm(f => ({ ...f, ue: e.target.value.toUpperCase() }))} maxLength={40}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600" placeholder="Ex: INF232" />
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <p className="text-[10px] text-slate-500">
+                      Cible : {[announcementForm.faculte, announcementForm.filiere, announcementForm.niveau, announcementForm.ue].filter(Boolean).join(' · ') || 'Tous les étudiants'}
+                    </p>
+                    <button type="submit" disabled={sendingAnnouncement} className={`${btnPrimary} disabled:opacity-50`}>
+                      <Icon name="mail" size={14} />
+                      {sendingAnnouncement ? 'Envoi…' : 'Envoyer l’annonce'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div className={`${card} overflow-hidden`}>
+                <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider">Annonces envoyées ({announcements.length})</h3>
+                  <button onClick={fetchAnnouncements} className={btnSecondary}><Icon name="refresh" size={13} /> Actualiser</button>
+                </div>
+                {loadingAnnouncements ? (
+                  <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement…</p>
+                ) : announcements.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-10">Aucune annonce envoyée pour le moment.</p>
+                ) : (
+                  <div className="divide-y divide-slate-800">
+                    {announcements.map((a) => (
+                      <div key={a.id} className="p-4 sm:p-5 flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-bold text-white">{a.title}</p>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">{a.recipients || 0} destinataire(s)</span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 mt-1 whitespace-pre-wrap">{a.message}</p>
+                          <p className="text-[10px] text-slate-500 mt-2">
+                            {formatDate(a.createdAt)} · {a.audience || 'Tous les étudiants'}{a.link ? ` · ${a.link}` : ''}
+                          </p>
+                        </div>
+                        <button onClick={() => deleteAnnouncement(a.id)} aria-label="Supprimer l’annonce" className="shrink-0 w-8 h-8 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-950/50 flex items-center justify-center transition">
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

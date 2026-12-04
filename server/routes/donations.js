@@ -196,9 +196,14 @@ function failureInfo(body) {
   const raw = body?.failure_reason || body?.failureReason || reasonLog?.reason
     || failedAttempt?.error_message || failedAttempt?.error_code || '';
   const reason = asText(raw);
+  // SasPay renvoie souvent « Refusé par l'opérateur » pour un solde Mobile
+  // Money insuffisant : on l'assimile au même message explicite à l'étudiant.
+  const insufficientBalance =
+    /solde[^.]{0,60}insuffis|insuffis[^.]{0,60}solde|insufficient[^.]{0,60}balance/i.test(reason) ||
+    /refus[ée]+\s+par\s+l['’]?op[ée]rateur|operator.{0,30}refus|refused\s+by\s+(the\s+)?operator/i.test(reason);
   return {
     failureReason: reason,
-    insufficientBalance: /solde[^.]{0,60}insuffis|insuffis[^.]{0,60}solde|insufficient[^.]{0,60}balance/i.test(reason),
+    insufficientBalance,
     notConfirmed: /non confirmée par le client|not confirmed by (the )?customer/i.test(reason)
   };
 }

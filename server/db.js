@@ -262,6 +262,21 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_dedupe
     ON notifications(userId, entityKey) WHERE entityKey <> '';
 
+  -- Annonces ciblées envoyées par l'administration
+  CREATE TABLE IF NOT EXISTS announcements (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    title         TEXT NOT NULL,
+    message       TEXT NOT NULL,
+    link          TEXT DEFAULT '',
+    targetFaculte TEXT DEFAULT '',
+    targetFiliere TEXT DEFAULT '',
+    targetNiveau  TEXT DEFAULT '',
+    targetUe      TEXT DEFAULT '',
+    recipients    INTEGER DEFAULT 0,
+    createdBy     TEXT DEFAULT '',
+    createdAt     TEXT NOT NULL
+  );
+
   -- Documents de référence utilisés par le générateur de QCM IA
   CREATE TABLE IF NOT EXISTS ai_documents (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
