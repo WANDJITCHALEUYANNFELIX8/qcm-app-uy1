@@ -133,7 +133,8 @@ export default function DonationButton({ className = '', compact = false, varian
         stopPolling();
         setInfo('');
         if (data?.insufficientBalance) {
-          setError('Votre solde Mobile Money est insuffisant. Rechargez votre compte, puis réessayez.');
+          const wallet = network === 'orange_cm' ? 'Orange Money' : network === 'mtn_cm' ? 'MTN Mobile Money' : 'Mobile Money';
+          setError(`Votre solde ${wallet} est insuffisant. Rechargez votre compte, puis réessayez.`);
         } else if (data?.notConfirmed) {
           setError('La demande n’a pas été confirmée depuis le téléphone. Vérifiez que le numéro correspond bien à l’opérateur choisi, puis relancez.');
         } else {
