@@ -132,6 +132,7 @@
   .reveal.is-visible {
     opacity: 1;
     filter: none;
+    will-change: auto;
   }
 
   /* ── Transition douce entre les pages ── */
