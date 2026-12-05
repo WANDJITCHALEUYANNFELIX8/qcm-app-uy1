@@ -364,7 +364,7 @@ export default function Schedule() {
                     as="section"
                     key={filiereKey}
                     variant={filiereIndex % 2 === 0 ? 'fade-up' : 'scale'}
-                    delay={filiereIndex * 60}
+                    delay={filiereIndex * 100}
                     className="space-y-4"
                   >
                     <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">

@@ -457,7 +457,7 @@ export default function StudentResources() {
                   as="section"
                   key={group.code}
                   variant={groupIndex % 2 === 0 ? 'fade-up' : 'scale'}
-                  delay={groupIndex * 50}
+                  delay={groupIndex * 90}
                   className="space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-800 pb-2">

@@ -112,22 +112,24 @@
     animation: qcm-toast 260ms ease-out both;
   }
 
-  /* ── Révélation au scroll (déclenchée par IntersectionObserver) ── */
+  /* ── Révélation au scroll (déclenchée par IntersectionObserver) ──
+     Rythme volontairement cinématographique : la durée et les distances
+     restent mesurées pour ne jamais gêner la lecture. */
   .reveal {
     opacity: 0;
     transition:
-      opacity 650ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 650ms cubic-bezier(0.22, 1, 0.36, 1),
-      filter 650ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 1000ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1000ms cubic-bezier(0.16, 1, 0.3, 1),
+      filter 1000ms cubic-bezier(0.16, 1, 0.3, 1);
     transition-delay: var(--reveal-delay, 0ms);
-    will-change: opacity, transform;
+    will-change: opacity, transform, filter;
   }
-  .reveal:not(.is-visible).reveal-fade-up { transform: translateY(22px); }
-  .reveal:not(.is-visible).reveal-fade-down { transform: translateY(-18px); }
-  .reveal:not(.is-visible).reveal-fade-left { transform: translateX(16px); }
-  .reveal:not(.is-visible).reveal-fade-right { transform: translateX(-16px); }
-  .reveal:not(.is-visible).reveal-scale { transform: scale(0.96); }
-  .reveal:not(.is-visible).reveal-blur { transform: translateY(12px); filter: blur(5px); }
+  .reveal:not(.is-visible).reveal-fade-up { transform: translateY(38px); }
+  .reveal:not(.is-visible).reveal-fade-down { transform: translateY(-30px); }
+  .reveal:not(.is-visible).reveal-fade-left { transform: translateX(38px); }
+  .reveal:not(.is-visible).reveal-fade-right { transform: translateX(-38px); }
+  .reveal:not(.is-visible).reveal-scale { transform: translateY(10px) scale(0.93); }
+  .reveal:not(.is-visible).reveal-blur { transform: translateY(24px); filter: blur(9px); }
   .reveal:not(.is-visible).reveal-fade { transform: none; }
   .reveal.is-visible {
     opacity: 1;
@@ -137,7 +139,8 @@
 
   /* ── Transition douce entre les pages ── */
   .page-enter {
-    animation: qcm-page-enter 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: qcm-page-enter 780ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: top center;
   }
 }
 
@@ -161,8 +164,8 @@
 }
 
 @keyframes qcm-page-enter {
-  from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 0; transform: translateY(16px) scale(0.996); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -320,13 +323,33 @@
 
 /* ── Micro-animations douces (layout uniquement, palette inchangée) ────── */
 @keyframes qcm-soft-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -7px, 0) rotate(1.5deg); }
 }
 
 @keyframes qcm-soft-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.78); }
+  50% { opacity: 0.42; transform: scale(0.72); }
+}
+
+/* Halos très lents : donnent de la profondeur au hero sans distraire. */
+@keyframes qcm-aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.72; }
+  50% { transform: translate3d(22px, 30px, 0) scale(1.09); opacity: 1; }
+  100% { transform: translate3d(-16px, -12px, 0) scale(0.96); opacity: 0.78; }
+}
+
+/* Poussière lumineuse discrète, comme un ciel étoilé en mouvement. */
+@keyframes qcm-stars-drift {
+  to {
+    background-position: 140px 80px, -200px 120px, 260px -140px;
+  }
+}
+
+/* Dégradé du titre : même palette, simplement mise en mouvement. */
+@keyframes qcm-gradient-pan {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
 
 @keyframes qcm-spark-in {
@@ -337,24 +360,59 @@
 }
 
 .qcm-soft-float {
-  animation: qcm-soft-float 3.2s ease-in-out infinite;
+  animation: qcm-soft-float 5.8s ease-in-out infinite;
 }
 
+/* Durées légèrement différentes pour un mouvement organique. */
+.qcm-soft-float:nth-child(2n) { animation-duration: 6.8s; }
+.qcm-soft-float:nth-child(3n) { animation-duration: 7.9s; }
+
 .qcm-soft-pulse {
-  animation: qcm-soft-pulse 1.8s ease-in-out infinite;
+  animation: qcm-soft-pulse 2.6s ease-in-out infinite;
 }
 
 .qcm-spark-in {
-  animation: qcm-spark-in 1.2s ease-in-out;
+  animation: qcm-spark-in 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qcm-aurora {
+  animation: qcm-aurora 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.qcm-aurora-reverse {
+  animation-duration: 24s;
+  animation-direction: alternate-reverse;
+}
+
+.qcm-hero-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.32;
+  background-image:
+    radial-gradient(circle, rgb(148 163 184 / 0.8) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(59 130 246 / 0.65) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(99 102 241 / 0.55) 0 1px, transparent 1.6px);
+  background-size: 130px 130px, 190px 190px, 270px 270px;
+  background-position: 0 0, 60px 40px, 120px 90px;
+  animation: qcm-stars-drift 55s linear infinite;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+}
+
+.qcm-gradient-pan {
+  background-size: 220% 220%;
+  animation: qcm-gradient-pan 9s ease-in-out infinite;
 }
 
 /* Décalages des icônes flottantes : classes plutôt qu'attributs de style
    inline, afin de garder un HTML validé sans style="" dans le DOM. */
 .qcm-float-delay-1 { animation-delay: 0s; }
-.qcm-float-delay-2 { animation-delay: 0.45s; }
-.qcm-float-delay-3 { animation-delay: 0.9s; }
-.qcm-float-delay-4 { animation-delay: 1.35s; }
-.qcm-float-delay-5 { animation-delay: 1.8s; }
+.qcm-float-delay-2 { animation-delay: 0.7s; }
+.qcm-float-delay-3 { animation-delay: 1.4s; }
+.qcm-float-delay-4 { animation-delay: 2.1s; }
+.qcm-float-delay-5 { animation-delay: 2.8s; }
 
 /* Barre de progression de défilement, sans attribut style dynamique. */
 .qcm-scroll-progress {
@@ -390,7 +448,15 @@
 @media (prefers-reduced-motion: reduce) {
   .qcm-soft-float,
   .qcm-soft-pulse,
-  .qcm-spark-in {
+  .qcm-spark-in,
+  .qcm-aurora,
+  .qcm-hero-stars,
+  .qcm-gradient-pan {
     animation: none;
+  }
+
+  .qcm-aurora,
+  .qcm-hero-stars {
+    opacity: 0.5;
   }
 }

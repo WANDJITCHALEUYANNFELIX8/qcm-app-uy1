@@ -8,6 +8,7 @@ import { APK_DOWNLOAD_URL, FEATURES, STEPS } from '../../constants/portalInfo.js
 import { showApkDownload } from '../../utils/appEnvironment.js';
 import DonationButton from '../DonationButton.jsx';
 import Reveal from '../ui/Reveal.jsx';
+import CountUp from '../ui/CountUp.jsx';
 
 // Chaîne officielle QCM App : invitée sur toutes les pages, connecté ou non.
 const WHATSAPP_CHANNEL = 'https://whatsapp.com/channel/0029Vb96OnjLCoXA4RDPES2n';
@@ -72,8 +73,10 @@ export default function Home() {
     <div className="bg-slate-950 text-slate-100">
       {/* ── Hero ── */}
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950">
-        <div className="absolute -top-24 -right-24 w-72 h-72 bg-blue-600/20 rounded-full blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-32 -left-24 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl" aria-hidden="true" />
+        <div className="qcm-hero-stars" aria-hidden="true" />
+        <div className="qcm-aurora absolute -top-24 -right-24 w-72 h-72 bg-blue-600/20 rounded-full blur-3xl" aria-hidden="true" />
+        <div className="qcm-aurora qcm-aurora-reverse absolute -bottom-32 -left-24 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl" aria-hidden="true" />
+        <div className="qcm-aurora absolute top-1/3 left-[38%] h-52 w-52 rounded-full bg-indigo-500/10 blur-3xl" aria-hidden="true" />
 
         {/* Icons flottants discrets sur les bords : livres, réflexion, examen, QCM, idée. */}
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -101,16 +104,16 @@ export default function Home() {
             </span>
           </Reveal>
 
-          <Reveal variant="blur" delay={80}>
+          <Reveal variant="blur" delay={110}>
             <h1 className="text-4xl md:text-5xl font-black text-white leading-tight max-w-3xl mx-auto mt-6">
               Vos évaluations QCM{' '}
-              <span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
+              <span className="qcm-gradient-pan bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
                 en ligne et sans stress
               </span>
             </h1>
           </Reveal>
 
-          <Reveal variant="fade-up" delay={160}>
+          <Reveal variant="fade-up" delay={220}>
             <p className="text-slate-300 text-sm md:text-base max-w-2xl mx-auto mt-5 leading-relaxed">
               Passez vos évaluations officielles en ligne : questions chronométrées, corrections
               détaillées, rattrapages garantis et emploi du temps public.
@@ -118,7 +121,7 @@ export default function Home() {
           </Reveal>
 
           {/* Repère animé : QCM et examens à venir, sans changer la palette. */}
-          <Reveal variant="scale" delay={220}>
+          <Reveal variant="scale" delay={310}>
             <div className="qcm-soft-float mt-5 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1.5 text-xs font-bold text-blue-300">
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="qcm-soft-pulse absolute inline-flex h-full w-full rounded-full bg-blue-400" />
@@ -129,7 +132,7 @@ export default function Home() {
             </div>
           </Reveal>
 
-          <Reveal variant="fade-up" delay={280}>
+          <Reveal variant="fade-up" delay={400}>
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 mt-8">
             {user ? (
               <>
@@ -175,7 +178,7 @@ export default function Home() {
           </div>
           </Reveal>
 
-          <Reveal variant="fade-up" delay={360}>
+          <Reveal variant="fade-up" delay={490}>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <a
               href={WHATSAPP_CHANNEL}
@@ -204,7 +207,7 @@ export default function Home() {
       {/* ── Annonces actives ── */}
       {announcements.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10" aria-label="Annonces">
-          <div className="bg-slate-900 border border-blue-500/20 rounded-3xl p-5 sm:p-6">
+          <Reveal variant="fade-up" className="bg-slate-900 border border-blue-500/20 rounded-3xl p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center">
                 <Icon name="mail" size={16} />
@@ -235,7 +238,7 @@ export default function Home() {
                 </article>
               ))}
             </div>
-          </div>
+          </Reveal>
         </section>
       )}
 
@@ -265,11 +268,11 @@ export default function Home() {
             <Reveal
               key={s.label}
               variant="scale"
-              delay={index * 70}
+              delay={index * 110}
               className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl shadow-black/30"
             >
               <div className="flex items-center justify-between">
-                <div className="text-3xl font-black text-white">{s.value}</div>
+                <CountUp value={s.value} className="text-3xl font-black text-white tabular-nums" />
                 <span className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center">
                   <Icon name={s.icon} size={17} />
                 </span>
@@ -312,7 +315,7 @@ export default function Home() {
             </div>
           </Reveal>
 
-          <Reveal variant="fade-left" delay={80} className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 border border-emerald-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
+          <Reveal variant="fade-left" delay={140} className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 border border-emerald-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-emerald-600/20 rounded-full blur-3xl" aria-hidden="true" />
             <div className="relative">
               <span className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold px-3 py-1 rounded-full">
@@ -347,7 +350,7 @@ export default function Home() {
         <>
           {/* ── Fonctionnalités ── */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14">
-            <div className="text-center mb-4 sm:mb-8">
+            <Reveal variant="fade-down" className="text-center mb-4 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-black text-white">Ce que le portail vous offre</h2>
               <p className="text-xs text-slate-400 mt-1">Tout ce qu'il faut pour évaluer et être évalué sereinement</p>
               <button
@@ -358,14 +361,14 @@ export default function Home() {
                 {showFeatures ? 'Masquer' : 'Voir les fonctionnalités'}
                 <Icon name={showFeatures ? 'chevron-up' : 'chevron-down'} size={14} />
               </button>
-            </div>
+            </Reveal>
 
             <div className={`${showFeatures ? 'grid' : 'hidden'} md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4`}>
               {FEATURES.map((f, index) => (
                 <Reveal
                   key={f.title}
                   variant={index % 2 === 0 ? 'fade-up' : 'scale'}
-                  delay={index * 60}
+                  delay={index * 90}
                   className="bg-slate-900 border border-slate-800 hover:border-blue-500/40 rounded-2xl p-4 sm:p-5"
                 >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${f.style}`}>
@@ -380,7 +383,7 @@ export default function Home() {
 
           {/* ── Comment ça marche ── */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14">
-            <div className="text-center mb-4 sm:mb-8">
+            <Reveal variant="fade-down" className="text-center mb-4 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-black text-white">Comment ça marche ?</h2>
               <p className="text-xs text-slate-400 mt-1">Trois étapes, et vous êtes prêt</p>
               <button
@@ -391,14 +394,14 @@ export default function Home() {
                 {showSteps ? 'Masquer' : 'Voir les étapes'}
                 <Icon name={showSteps ? 'chevron-up' : 'chevron-down'} size={14} />
               </button>
-            </div>
+            </Reveal>
 
             <div className={`${showSteps ? 'grid' : 'hidden'} md:grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4`}>
               {STEPS.map((s, index) => (
                 <Reveal
                   key={s.n}
                   variant="fade-up"
-                  delay={index * 90}
+                  delay={index * 130}
                   className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-6 relative"
                 >
                   <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow-lg shadow-blue-600/30">
@@ -416,7 +419,7 @@ export default function Home() {
       {/* ── Appel à l'action final ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14 mb-6">
         <Reveal variant="scale" className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-7 sm:p-10 md:p-14 text-center">
-          <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/10 rounded-full blur-3xl" aria-hidden="true" />
+          <div className="qcm-aurora absolute -top-16 -right-16 w-64 h-64 bg-white/10 rounded-full blur-3xl" aria-hidden="true" />
           <div className="relative">
             <h2 className="text-2xl md:text-3xl font-black text-white">
               Prêt pour votre prochaine évaluation ?

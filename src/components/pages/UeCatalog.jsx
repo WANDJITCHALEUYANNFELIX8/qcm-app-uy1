@@ -132,7 +132,7 @@ export default function UeCatalog() {
   return (
     <div className="flex-1 bg-slate-950 py-8 px-4">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <Reveal variant="fade-down" className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <Link
               to="/dashboard"
@@ -157,9 +157,9 @@ export default function UeCatalog() {
               {totalHighlighted} QCM en cours / à venir
             </span>
           </div>
-        </div>
+        </Reveal>
 
-        <div className="bg-gradient-to-r from-blue-950/70 via-slate-900 to-emerald-950/60 border border-blue-700/40 rounded-2xl p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <Reveal variant="fade-up" delay={90} className="bg-gradient-to-r from-blue-950/70 via-slate-900 to-emerald-950/60 border border-blue-700/40 rounded-2xl p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
           <div className="flex items-start gap-3">
             <span className="w-11 h-11 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 flex items-center justify-center shrink-0">
               <Icon name="graduation" size={21} />
@@ -179,9 +179,9 @@ export default function UeCatalog() {
             <Icon name="arrow-right" size={14} />
             Voir l'espace
           </Link>
-        </div>
+        </Reveal>
 
-        <div className="flex flex-col sm:flex-row gap-2">
+        <Reveal variant="fade-up" delay={170} className="flex flex-col sm:flex-row gap-2">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -208,7 +208,7 @@ export default function UeCatalog() {
               </button>
             ))}
           </div>
-        </div>
+        </Reveal>
 
         {error && (
           <div className="bg-red-950/50 border border-red-800 text-red-300 text-xs rounded-xl p-3">
@@ -236,7 +236,7 @@ export default function UeCatalog() {
                   key={ue.code}
                   to={`/ues/${encodeURIComponent(ue.code)}`}
                   variant={['fade-up', 'fade-right', 'scale'][index % 3]}
-                  delay={index * 45}
+                  delay={index * 80}
                   className="group bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 flex flex-col gap-3"
                 >
                   <div className="flex items-start justify-between gap-2">
