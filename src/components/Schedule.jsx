@@ -368,10 +368,8 @@ export default function Schedule() {
                     className="space-y-4"
                   >
                     <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                      <h2 className="flex items-center gap-2 text-sm font-black text-white">
-                        <span className={`text-[11px] font-black px-2.5 py-1 rounded-full ${badgeColor(filiereKey)}`}>
-                          {filiereKey}
-                        </span>
+                      <h2 className={`text-[11px] font-black px-2.5 py-1 rounded-full ${badgeColor(filiereKey)}`}>
+                        {filiereKey}
                       </h2>
                       <span className="text-[11px] text-slate-500 font-bold">
                         {total} épreuve(s)

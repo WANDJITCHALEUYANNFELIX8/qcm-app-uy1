@@ -262,6 +262,21 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_dedupe
     ON notifications(userId, entityKey) WHERE entityKey <> '';
 
+  -- Annonces ciblées envoyées par l'administration
+  CREATE TABLE IF NOT EXISTS announcements (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    title         TEXT NOT NULL,
+    message       TEXT NOT NULL,
+    link          TEXT DEFAULT '',
+    targetFaculte TEXT DEFAULT '',
+    targetFiliere TEXT DEFAULT '',
+    targetNiveau  TEXT DEFAULT '',
+    targetUe      TEXT DEFAULT '',
+    recipients    INTEGER DEFAULT 0,
+    createdBy     TEXT DEFAULT '',
+    createdAt     TEXT NOT NULL
+  );
+
   -- Documents de référence utilisés par le générateur de QCM IA
   CREATE TABLE IF NOT EXISTS ai_documents (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -407,6 +422,11 @@ ensureColumn('feedback', 'repliedAt', 'TEXT');
 ensureColumn('feedback', 'repliedBy', "TEXT DEFAULT 'admin'");
 // Dix invites de révision générées pour chaque épreuve d'un étudiant.
 ensureColumn('student_exercises', 'revisionPrompts', "TEXT DEFAULT '[]'");
+ensureColumn('student_exercises', 'status', "TEXT DEFAULT 'done'");
+ensureColumn('student_exercises', 'error', "TEXT DEFAULT ''");
+ensureColumn('student_exercises', 'title', "TEXT DEFAULT ''");
+ensureColumn('student_exercises', 'updatedAt', "TEXT DEFAULT ''");
+ensureColumn('announcements', 'expiresAt', "TEXT DEFAULT ''");
 
 db.exec(`
   -- Jetons FCM des étudiants (notifications push Android)
@@ -464,6 +484,47 @@ ensureColumn('users', 'referredBy', "TEXT DEFAULT ''");
 db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code
     ON users(referralCode) WHERE referralCode <> '';
+`);
+
+// ── Dons (suivi local des paiements SasPay) ───────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS donations (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    paymentId       TEXT UNIQUE,
+    amount          INTEGER NOT NULL,
+    currency        TEXT DEFAULT 'XAF',
+    network         TEXT DEFAULT '',
+    phoneMasked     TEXT DEFAULT '',
+    donorName       TEXT DEFAULT '',
+    donorEmail      TEXT DEFAULT '',
+    status          TEXT DEFAULT 'PENDING',
+    statusReason    TEXT DEFAULT '',
+    checkoutUrl     TEXT DEFAULT '',
+    rawInitiate     TEXT DEFAULT '',
+    rawVerify       TEXT DEFAULT '',
+    createdAt       TEXT NOT NULL,
+    updatedAt       TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_donations_status ON donations(status, createdAt);
+  CREATE INDEX IF NOT EXISTS idx_donations_payment ON donations(paymentId);
+`);
+
+// ── Journal d'audit admin ─────────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    actorType TEXT DEFAULT 'admin',
+    actorId   TEXT DEFAULT '',
+    actorName TEXT DEFAULT '',
+    action    TEXT NOT NULL,
+    entity    TEXT DEFAULT '',
+    entityId  TEXT DEFAULT '',
+    details   TEXT DEFAULT '',
+    ip        TEXT DEFAULT '',
+    createdAt TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(createdAt);
+  CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
 `);
 
 // ── Catalogue initial : facultés et filières ───────────────────────────

@@ -21,6 +21,7 @@ import {
   studentFaculte,
   sameText
 } from '../access.js';
+import { stampPdfBuffer, isPdfResource } from '../utils/pdfStamp.js';
 
 const router = Router();
 
@@ -232,7 +233,7 @@ router.post('/', uploadSingle, (req, res) => {
 });
 
 // ── Téléchargement contrôlé ──────────────────────────────────────────
-router.get('/:id/download', (req, res) => {
+router.get('/:id/download', async (req, res) => {
   const { admin, user } = viewerOf(req);
   if (!admin && !user) {
     return res.status(401).json({ error: 'Connexion requise pour télécharger.' });
@@ -252,7 +253,33 @@ router.get('/:id/download', (req, res) => {
   }
 
   db.prepare('UPDATE resources SET downloads = downloads + 1 WHERE id = ?').run(row.id);
-  res.download(fullPath, row.originalName || 'ressource');
+
+  const originalName = row.originalName || 'ressource';
+  const isPdf = isPdfResource(originalName, row.mimeType);
+
+  res.setHeader('X-QCM-App-Source', 'QCM App - https://qcm-app.duckdns.org');
+
+  if (isPdf) {
+    try {
+      const raw = fs.readFileSync(fullPath);
+      const stamped = await stampPdfBuffer(raw, {
+        originalName,
+        title: row.title || originalName,
+        uploaderName: row.uploaderName || '',
+        ue: row.ue || '',
+        resourceType: row.type || ''
+      });
+      const safeAscii = originalName.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, '');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(originalName)}`);
+      res.setHeader('Content-Length', String(stamped.length));
+      return res.send(stamped);
+    } catch (err) {
+      console.warn('[resources] PDF stamping échoué, envoi original:', err?.message || err);
+    }
+  }
+
+  return res.download(fullPath, originalName);
 });
 
 // ── Suppression (auteur ou administration) ───────────────────────────

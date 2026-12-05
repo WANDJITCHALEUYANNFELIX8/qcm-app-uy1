@@ -22,6 +22,7 @@ export default function Home() {
   const user = getCurrentUser();
   const apkDownloadAvailable = showApkDownload();
   const [stats, setStats] = useState(null);
+  const [announcements, setAnnouncements] = useState([]);
   const [showFeatures, setShowFeatures] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
 
@@ -52,6 +53,14 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    let ignore = false;
+    api('/announcements/active')
+      .then((data) => { if (!ignore) setAnnouncements(Array.isArray(data?.announcements) ? data.announcements : []); })
+      .catch(() => { if (!ignore) setAnnouncements([]); });
+    return () => { ignore = true; };
+  }, []);
+
   const statCards = [
     { label: 'Évaluations programmées', value: stats ? stats.quizzes : '…', icon: 'document' },
     { label: 'Étudiants inscrits', value: stats ? stats.students : '…', icon: 'users' },
@@ -77,8 +86,7 @@ export default function Home() {
           ].map((item, index) => (
             <span
               key={item.icon}
-              className={`qcm-soft-float absolute flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/50 bg-slate-900/50 text-slate-300/60 backdrop-blur-sm sm:h-9 sm:w-9 sm:rounded-xl lg:h-10 lg:w-10 lg:text-slate-300/70 ${item.pos}`}
-              style={{ animationDelay: `${index * 0.45}s` }}
+              className={`qcm-soft-float qcm-float-delay-${index + 1} absolute flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/50 bg-slate-900/50 text-slate-300/60 backdrop-blur-sm sm:h-9 sm:w-9 sm:rounded-xl lg:h-10 lg:w-10 lg:text-slate-300/70 ${item.pos}`}
             >
               <Icon name={item.icon} size={15} />
             </span>
@@ -192,6 +200,44 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+
+      {/* ── Annonces actives ── */}
+      {announcements.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10" aria-label="Annonces">
+          <div className="bg-slate-900 border border-blue-500/20 rounded-3xl p-5 sm:p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center">
+                <Icon name="mail" size={16} />
+              </div>
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-[0.18em] text-blue-300">Annonces</p>
+                <h2 className="text-base sm:text-lg font-black text-white">Informations importantes</h2>
+              </div>
+            </div>
+            <div className="grid gap-3">
+              {announcements.map((a) => (
+                <article key={a.id} className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-white">{a.title}</p>
+                      <p className="text-xs text-slate-400 mt-1 whitespace-pre-wrap leading-relaxed">{a.message}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                        {a.audience && a.audience !== 'Tous les étudiants' && <span className="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700">{a.audience}</span>}
+                        {a.expiresAt ? <span>Valable jusqu’au {new Date(a.expiresAt).toLocaleString('fr-FR')}</span> : <span>Annonce active</span>}
+                      </div>
+                    </div>
+                    {a.link ? (
+                      <Link to={a.link} className="shrink-0 text-[11px] font-bold text-blue-300 hover:text-white bg-blue-950/60 hover:bg-blue-900 border border-blue-800 px-3 py-1.5 rounded-lg transition">
+                        Ouvrir
+                      </Link>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── Soutien à la plateforme ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10" aria-label="Soutenir QCM App">

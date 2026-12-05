@@ -7,6 +7,8 @@ import Icon from '../ui/icons.jsx';
 import { Breadcrumbs } from '../ui/Feedback.jsx';
 import Reveal from '../ui/Reveal.jsx';
 import { resourceTypeIcon, resourceTypeLabel } from '../../constants/resourceTypes.js';
+import { isFavorite, toggleFavorite } from '../../utils/favorites.js';
+import { downloadFileWithProgress } from '../../utils/downloadFile.js';
 import {
   QUIZ_STATUS_META,
   groupResultsByUe,
@@ -46,6 +48,8 @@ export default function UeDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [nowTs, setNowTs] = useState(0);
+  const [favState, setFavState] = useState(() => ({ code, value: isFavorite('ue', code) }));
+  const fav = favState.code === code ? favState.value : isFavorite('ue', code);
 
   const scope = useMemo(() => {
     const params = new URLSearchParams();
@@ -128,22 +132,11 @@ export default function UeDetail() {
   const download = async (item) => {
     try {
       const token = getSession()?.token;
-      const res = await fetch(`/api/resources/${item.id}/download`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      await downloadFileWithProgress(`/api/resources/${item.id}/download`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        filename: item.originalName || 'ressource',
+        id: `resource-${item.id}`
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Téléchargement impossible.');
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = item.originalName || 'ressource';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (err) {
       setError(err.message || 'Téléchargement impossible.');
     }
@@ -177,13 +170,26 @@ export default function UeDetail() {
                 {ue.filiere || user?.filiere || ''} · {ue.niveau || user?.niveau || ''}
               </p>
             </div>
-            <Link
-              to={`/resources?ue=${encodeURIComponent(code)}`}
-              className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-4 py-2.5 rounded-xl transition"
-            >
-              <Icon name="upload" size={14} />
-              Déposer un document dans cette UE
-            </Link>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setFavState({ code, value: toggleFavorite('ue', code, { code, label: ue.label || '' }) })}
+                className={`inline-flex items-center gap-2 text-xs font-black px-4 py-2.5 rounded-xl border transition ${
+                  fav ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+                }`}
+                title={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              >
+                <Icon name="star" size={14} />
+                {fav ? 'Favori' : 'Ajouter aux favoris'}
+              </button>
+              <Link
+                to={`/resources?ue=${encodeURIComponent(code)}`}
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-4 py-2.5 rounded-xl transition"
+              >
+                <Icon name="upload" size={14} />
+                Déposer un document dans cette UE
+              </Link>
+            </div>
           </div>
         </Reveal>
 
@@ -201,10 +207,10 @@ export default function UeDetail() {
             <Reveal as="section" variant="fade-right" className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
-                  <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Icon name="calendar" size={18} className="text-emerald-400" />
-                    QCM en cours et à venir
-                  </h2>
+                    <h2 className="text-lg font-black text-white">QCM en cours et à venir</h2>
+                  </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Seules ces évaluations sont mises en avant dans l'espace.
                   </p>
@@ -255,10 +261,10 @@ export default function UeDetail() {
             <Reveal as="section" variant="fade-left" delay={60} className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
-                  <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Icon name="book" size={18} className="text-blue-400" />
-                    Cours, TD et anciens sujets
-                  </h2>
+                    <h2 className="text-lg font-black text-white">Cours, TD et anciens sujets</h2>
+                  </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Tous les documents partagés pour cette UE, classés par type.
                   </p>
@@ -312,10 +318,10 @@ export default function UeDetail() {
             <Reveal as="section" variant="scale" delay={120} className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
-                  <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Icon name="check-circle" size={18} className="text-indigo-400" />
-                    QCM passés et rattrapages
-                  </h2>
+                    <h2 className="text-lg font-black text-white">QCM passés et rattrapages</h2>
+                  </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Vos copies de cette UE et les épreuves manquées à rattraper.
                   </p>

@@ -2,27 +2,70 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <meta name="theme-color" content="#070e20" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#070e20" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href="https://qcm-app.duckdns.org/" />
+    <link rel="preload" as="image" href="/logo.webp" type="image/webp" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
+
+    <title>QCM App · Plateforme d’évaluation QCM en ligne</title>
     <meta
       name="description"
-      content="QCM App · Plateforme d'évaluation en ligne : épreuves QCM chronométrées, corrections détaillées, rattrapages et emploi du temps."
+      content="QCM App : évaluations QCM chronométrées, corrections détaillées, rattrapages et emploi du temps public pour les étudiants."
     />
-    <title>QCM App</title>
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QCM App" />
+    <meta property="og:locale" content="fr_CM" />
+    <meta property="og:title" content="QCM App · Plateforme d’évaluation QCM en ligne" />
+    <meta
+      property="og:description"
+      content="Préparez et passez vos QCM en ligne sur QCM App : épreuves chronométrées, corrections détaillées, rattrapages et planning public."
+    />
+    <meta property="og:url" content="https://qcm-app.duckdns.org/" />
+    <meta property="og:image" content="https://qcm-app.duckdns.org/og-image.png" />
+    <meta property="og:image:alt" content="QCM App — plateforme d’évaluation QCM en ligne" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="QCM App · Plateforme d’évaluation QCM en ligne" />
+    <meta
+      name="twitter:description"
+      content="Préparez et passez vos QCM en ligne sur QCM App : épreuves chronométrées, corrections détaillées, rattrapages et planning public."
+    />
+    <meta name="twitter:image" content="https://qcm-app.duckdns.org/og-image.png" />
+    <meta name="twitter:image:alt" content="QCM App — plateforme d’évaluation QCM en ligne" />
+
+    <!-- GTM_PLACEHOLDER -->
+    <!-- Injecté par le serveur uniquement si GTM_ID est défini dans .env. -->
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>QCM App — évaluations QCM en ligne</h1>
+        <p>
+          QCM App permet aux étudiants de passer des épreuves QCM chronométrées,
+          de consulter leurs corrections détaillées, de repasser les évaluations
+          manquées et de suivre le planning public de leur filière.
+        </p>
+        <p>
+          Le portail propose aussi un tuteur IA pour expliquer les erreurs, des
+          ressources de cours partagées et un espace étudiant sécurisé.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

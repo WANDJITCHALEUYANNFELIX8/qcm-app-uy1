@@ -145,15 +145,15 @@ export default function Navbar() {
   // Navigation classée par familles : Portail / Études / Aide.
   const navGroupOrder = ['portail', 'etudes', 'aide'];
   const links = [
-    { to: '/', label: 'Accueil', icon: 'home', group: 'portail', end: true },
-    { to: '/schedule', label: 'Planning', icon: 'calendar', group: 'etudes' },
+    { to: '/', label: 'Page d’accueil', icon: 'home', group: 'portail', end: true },
+    { to: '/schedule', label: 'Planning des évaluations', icon: 'calendar', group: 'etudes' },
     ...(user
       ? [
-          { to: '/dashboard', label: 'Mon espace', icon: 'graduation', group: 'portail' },
-          { to: '/ues', label: 'UE', icon: 'book', highlight: true, group: 'etudes' },
-          ...(canGenerateExercises ? [{ to: '/exercises', label: 'Exercices', icon: 'sparkles', group: 'etudes' }] : []),
-          { to: '/resources', label: 'Ressources', icon: 'document', group: 'aide' },
-          { to: '/contact', label: 'Contact', icon: 'mail', group: 'aide' }
+          { to: '/dashboard', label: 'Mon espace étudiant', icon: 'graduation', group: 'portail' },
+          { to: '/ues', label: 'Unités d’enseignement', icon: 'book', highlight: true, group: 'etudes' },
+          ...(canGenerateExercises ? [{ to: '/exercises', label: 'Générateur d’exercices', icon: 'sparkles', group: 'etudes' }] : []),
+          { to: '/resources', label: 'Ressources de cours', icon: 'document', group: 'aide' },
+          { to: '/contact', label: 'Contacter l’administration', icon: 'mail', group: 'aide' }
         ]
       : [])
   ];
@@ -163,18 +163,18 @@ export default function Navbar() {
 
   const bottomLinks = user
     ? [
-        { to: '/', label: 'Accueil', icon: 'home', end: true },
-        { to: '/schedule', label: 'Planning', icon: 'calendar' },
-        { to: '/ues', label: 'UE', icon: 'book' },
-        { to: '/dashboard', label: 'Espace', icon: 'graduation' },
+        { to: '/', label: 'Accueil du portail', icon: 'home', end: true },
+        { to: '/schedule', label: 'Emploi du temps', icon: 'calendar' },
+        { to: '/ues', label: 'Mes UE', icon: 'book' },
+        { to: '/dashboard', label: 'Espace étudiant', icon: 'graduation' },
         { action: 'ai', label: 'Tuteur IA', icon: 'sparkles' }
       ]
     : [
-        { to: '/', label: 'Accueil', icon: 'home', end: true },
-        { to: '/schedule', label: 'Planning', icon: 'calendar' },
-        ...(apkDownloadAvailable ? [{ action: 'apk', label: 'APK', icon: 'download' }] : []),
-        { to: '/login', label: 'Connexion', icon: 'user' },
-        { to: '/register', label: 'Inscription', icon: 'graduation' }
+        { to: '/', label: 'Accueil du portail', icon: 'home', end: true },
+        { to: '/schedule', label: 'Emploi du temps', icon: 'calendar' },
+        ...(apkDownloadAvailable ? [{ action: 'apk', label: 'Télécharger APK', icon: 'download' }] : []),
+        { to: '/login', label: 'Connexion étudiante', icon: 'user' },
+        { to: '/register', label: 'Inscription étudiante', icon: 'graduation' }
       ];
 
   const desktopLinkClass = ({ isActive }) =>
@@ -198,8 +198,14 @@ export default function Navbar() {
       <header className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[68px] flex items-center justify-between gap-3">
           {/* ── Marque ── */}
-          <Link to="/" className="flex items-center gap-2 shrink-0">
-            <BrandLogo size={36} className="shadow-md shadow-blue-500/20" />
+          <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="Page d’accueil QCM App">
+            <BrandLogo
+              size={36}
+              className="shadow-md shadow-blue-500/20"
+              alt="Logo QCM App — accueil"
+              eager
+              priority
+            />
             <div className="hidden sm:block leading-tight">
               <span className="font-black text-base tracking-tight text-white flex items-center gap-2">
                 QCM App
@@ -426,13 +432,13 @@ export default function Navbar() {
                   to="/login"
                   className="text-xs font-bold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-xl transition"
                 >
-                  Connexion
+                  Se connecter à mon compte
                 </Link>
                 <Link
                   to="/register"
                   className="text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-xl transition shadow-md shadow-blue-600/30"
                 >
-                  Inscription
+                  Créer mon compte étudiant
                 </Link>
               </div>
             )}
@@ -471,7 +477,7 @@ export default function Navbar() {
         >
           <div className="flex items-center justify-between px-4 h-16 border-b border-slate-800 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <BrandLogo size={36} />
+              <BrandLogo size={36} decorative />
               <div className="min-w-0">
                 <p className="text-sm font-black text-white leading-tight">QCM App</p>
                 <p className="text-[11px] text-slate-400 truncate">Plateforme d'évaluation</p>
@@ -571,7 +577,7 @@ export default function Navbar() {
                     }
                   >
                     <Icon name="document" size={17} />
-                    Ressources
+                    Ressources partagées
                   </NavLink>
                   <button
                     type="button"
@@ -608,14 +614,14 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="flex-1 text-center text-sm font-bold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 rounded-xl transition"
                 >
-                  Connexion
+                  Se connecter
                 </Link>
                 <Link
                   to="/register"
                   onClick={() => setMobileOpen(false)}
                   className="flex-1 text-center text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl transition"
                 >
-                  Inscription
+                  Créer un compte
                 </Link>
               </div>
             )}

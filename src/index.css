@@ -348,6 +348,45 @@
   animation: qcm-spark-in 1.2s ease-in-out;
 }
 
+/* Décalages des icônes flottantes : classes plutôt qu'attributs de style
+   inline, afin de garder un HTML validé sans style="" dans le DOM. */
+.qcm-float-delay-1 { animation-delay: 0s; }
+.qcm-float-delay-2 { animation-delay: 0.45s; }
+.qcm-float-delay-3 { animation-delay: 0.9s; }
+.qcm-float-delay-4 { animation-delay: 1.35s; }
+.qcm-float-delay-5 { animation-delay: 1.8s; }
+
+/* Barre de progression de défilement, sans attribut style dynamique. */
+.qcm-scroll-progress {
+  display: block;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+}
+
+.qcm-scroll-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.qcm-scroll-progress::-webkit-progress-value {
+  background: #3b82f6;
+  box-shadow: 0 0 8px rgb(59 130 246 / 0.6);
+  transition: width 150ms ease-out;
+}
+
+.qcm-scroll-progress::-moz-progress-bar {
+  background: #3b82f6;
+  box-shadow: 0 0 8px rgb(59 130 246 / 0.6);
+  transition: width 150ms ease-out;
+}
+
+.gtm-noscript {
+  display: none;
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .qcm-soft-float,
   .qcm-soft-pulse,

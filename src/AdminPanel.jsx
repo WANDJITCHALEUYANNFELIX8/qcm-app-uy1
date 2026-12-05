@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
 import Papa from 'papaparse';
+import { createBrandedPdf, brandedAutoTable } from './utils/pdfBranding.js';
 import { api } from './services/api';
+import { downloadFileWithProgress } from './utils/downloadFile.js';
 import { parseQuestionsCsv, downloadCsvTemplate } from './utils/csvParser';
 import { getSmtpSettings, saveSmtpSettings, testSmtpConnection } from './services/emailService';
 import usePageTitle from './hooks/usePageTitle';
@@ -29,6 +29,9 @@ const SECTIONS = [
   { id: 'rankings', label: 'Classements', icon: 'trophy', group: 'Suivi des étudiants', desc: 'Classements par salle (filière + niveau) et exports' },
   { id: 'resources', label: 'Ressources', icon: 'book', group: 'Partage & contact', desc: 'Modération des documents partagés par les étudiants' },
   { id: 'messages', label: 'Messages', icon: 'chat', group: 'Partage & contact', desc: 'Suggestions et signalements des étudiants' },
+  { id: 'announcements', label: 'Annonces', icon: 'mail', group: 'Partage & contact', desc: 'Envoyer un message ciblé aux étudiants (filière, niveau, UE)' },
+  { id: 'donations', label: 'Dons', icon: 'heart', group: 'Outils', desc: 'Suivi des dons SasPay, statuts et montants reçus' },
+  { id: 'audit', label: "Journal d'audit", icon: 'shield', group: 'Outils', desc: 'Historique des actions sensibles d’administration' },
   { id: 'backups', label: 'Sauvegardes', icon: 'download', group: 'Outils', desc: 'Copies de sécurité de la base SQLite' },
   { id: 'smtp', label: 'Paramètres SMTP', icon: 'settings', group: 'Outils', desc: 'Service email de récupération de mot de passe' }
 ];
@@ -286,6 +289,21 @@ export default function AdminPanel() {
   const [loadingBackups, setLoadingBackups] = useState(true);
   const [creatingBackup, setCreatingBackup] = useState(false);
 
+  // ── Dons & audit ───────────────────────────────────────────────────────
+  const [donations, setDonations] = useState([]);
+  const [donationsSummary, setDonationsSummary] = useState(null);
+  const [loadingDonations, setLoadingDonations] = useState(true);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [loadingAudit, setLoadingAudit] = useState(true);
+
+  // ── Annonces ciblées ───────────────────────────────────────────────────
+  const [announcements, setAnnouncements] = useState([]);
+  const [loadingAnnouncements, setLoadingAnnouncements] = useState(false);
+  const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
+  const [announcementForm, setAnnouncementForm] = useState({
+    title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: '', expiresAt: ''
+  });
+
   // ── Messages & suggestions ─────────────────────────────────────────────
   const [feedbacks, setFeedbacks] = useState([]);
   const [fbCategory, setFbCategory] = useState('');
@@ -475,6 +493,70 @@ export default function AdminPanel() {
     }
   }, []);
 
+  const fetchDonations = useCallback(async () => {
+    try {
+      const data = await api('/admin/donations', { auth: 'admin' });
+      setDonations(Array.isArray(data.donations) ? data.donations : []);
+      setDonationsSummary(data.summary || null);
+    } catch (err) {
+      console.warn('Erreur chargement dons :', err);
+    } finally {
+      setLoadingDonations(false);
+    }
+  }, []);
+
+  const fetchAuditLogs = useCallback(async () => {
+    try {
+      const data = await api('/admin/audit-logs', { auth: 'admin' });
+      setAuditLogs(Array.isArray(data.logs) ? data.logs : []);
+    } catch (err) {
+      console.warn('Erreur chargement audit :', err);
+    } finally {
+      setLoadingAudit(false);
+    }
+  }, []);
+
+  const fetchAnnouncements = useCallback(async () => {
+    setLoadingAnnouncements(true);
+    try {
+      const data = await api('/admin/announcements', { auth: 'admin' });
+      setAnnouncements(Array.isArray(data.announcements) ? data.announcements : []);
+    } catch (err) {
+      console.warn('Erreur chargement annonces :', err);
+    } finally {
+      setLoadingAnnouncements(false);
+    }
+  }, []);
+
+  const sendAnnouncement = async (e) => {
+    e.preventDefault();
+    if (!announcementForm.title.trim() || !announcementForm.message.trim()) {
+      alert('Le titre et le message sont obligatoires.');
+      return;
+    }
+    setSendingAnnouncement(true);
+    try {
+      const data = await api('/admin/announcements', { method: 'POST', auth: 'admin', body: announcementForm });
+      alert(`Annonce envoyée à ${data.recipients || 0} étudiant(s).`);
+      setAnnouncementForm({ title: '', message: '', link: '', faculte: '', filiere: '', niveau: '', ue: '', expiresAt: '' });
+      await fetchAnnouncements();
+    } catch (err) {
+      alert(err.message || 'Envoi impossible.');
+    } finally {
+      setSendingAnnouncement(false);
+    }
+  };
+
+  const deleteAnnouncement = async (id) => {
+    if (!window.confirm('Supprimer cette annonce et les notifications associées ?')) return;
+    try {
+      await api(`/admin/announcements/${id}`, { method: 'DELETE', auth: 'admin' });
+      await fetchAnnouncements();
+    } catch (err) {
+      alert(err.message || 'Suppression impossible.');
+    }
+  };
+
   const fetchAiUsage = useCallback(async () => {
     try {
       const data = await api('/admin/ai-usage', { auth: 'admin' });
@@ -573,6 +655,9 @@ export default function AdminPanel() {
     const load = async () => {
       if (activeSection === 'analytics') await fetchAnalytics(analyticsFilters);
       if (activeSection === 'backups') await fetchBackups();
+      if (activeSection === 'donations') await fetchDonations();
+      if (activeSection === 'audit') await fetchAuditLogs();
+      if (activeSection === 'announcements') await fetchAnnouncements();
       if (activeSection === 'ai') await fetchAiUsage();
       if (activeSection === 'rankings') await fetchRankings(rankingFilters);
       if (activeSection === 'catalogue') await fetchCatalogue();
@@ -586,6 +671,9 @@ export default function AdminPanel() {
     activeSection,
     fetchAnalytics,
     fetchBackups,
+    fetchDonations,
+    fetchAuditLogs,
+    fetchAnnouncements,
     fetchAiUsage,
     fetchRankings,
     fetchCatalogue,
@@ -1190,19 +1278,11 @@ export default function AdminPanel() {
 
   const downloadAdminResource = useCallback(async (item) => {
     try {
-      const res = await fetch(`/api/resources/${item.id}/download`, {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` }
+      await downloadFileWithProgress(`/api/resources/${item.id}/download`, {
+        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` },
+        filename: item.originalName || 'ressource',
+        id: `admin-resource-${item.id}`
       });
-      if (!res.ok) throw new Error(`Erreur ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = item.originalName || 'ressource';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (err) {
       alert(`Téléchargement impossible : ${err.message}`);
     }
@@ -1492,34 +1572,43 @@ export default function AdminPanel() {
   };
 
   const exportPDF = async (quizId) => {
-    const data = await api(`/admin/results?quizId=${encodeURIComponent(quizId)}`, { auth: 'admin' });
-    const linked = history.find(q => q.id === quizId);
-    const testLabel = linked?.title ? `${linked.title} (${linked.ue || quizId})` : quizId;
-    const rows = data.results.map(r => [
-      r.name,
-      r.email || '-',
-      `${r.score}/${r.total}`,
-      r.total ? `${((r.score / r.total) * 20).toFixed(2)}/20` : '-',
-      r.isMakeup ? 'Rattrapage' : 'Régulier',
-      new Date(r.date).toLocaleString('fr-FR')
-    ]);
-    if (!rows.length) {
-      alert('Aucun résultat.');
-      return;
+    try {
+      const data = await api(`/admin/results?quizId=${encodeURIComponent(quizId)}`, { auth: 'admin' });
+      const linked = history.find(q => q.id === quizId);
+      const testLabel = linked?.title ? `${linked.title} (${linked.ue || quizId})` : quizId;
+      const rows = data.results.map(r => [
+        r.name,
+        r.email || '-',
+        `${r.score}/${r.total}`,
+        r.total ? `${((r.score / r.total) * 20).toFixed(2)}/20` : '-',
+        r.isMakeup ? 'Rattrapage' : 'Régulier',
+        new Date(r.date).toLocaleString('fr-FR')
+      ]);
+      if (!rows.length) {
+        alert('Aucun résultat.');
+        return;
+      }
+      const { doc, startY } = await createBrandedPdf({
+        title: 'Procès-verbal des résultats',
+        subtitle: testLabel,
+        metaLines: [
+          `Généré le ${new Date().toLocaleString('fr-FR')}`,
+          `Total étudiants : ${rows.length}`
+        ]
+      });
+      brandedAutoTable(doc, {
+        startY,
+        head: [['Étudiant', 'Email', 'Score', 'Note /20', 'Type', 'Date']],
+        body: rows,
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      }, { title: `PV résultats · ${testLabel}` });
+      doc.save(`PV_${(testLabel || quizId).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
+    } catch (err) {
+      console.error('[admin] exportPDF:', err);
+      alert(`Export PDF impossible : ${err?.message || 'erreur inattendue'}`);
     }
-    const docPdf = new jsPDF();
-    docPdf.setFontSize(14);
-    docPdf.text(`Procès-Verbal Officiel des Résultats · ${testLabel}`, 14, 14);
-    docPdf.setFontSize(9);
-    docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
-    docPdf.autoTable({
-      startY: 28,
-      head: [['Étudiant', 'Email', 'Score', 'Note /20', 'Type', 'Date']],
-      body: rows,
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [30, 58, 138] }
-    });
-    docPdf.save(`PV_${(testLabel || quizId).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
   };
 
   /**
@@ -1642,47 +1731,56 @@ export default function AdminPanel() {
     URL.revokeObjectURL(url);
   };
 
-  const exportRankingsPDF = () => {
-    if (!rankings.length) {
-      alert('Aucun classement à exporter.');
-      return;
-    }
+  const exportRankingsPDF = async () => {
+    try {
+      if (!rankings.length) {
+        alert('Aucun classement à exporter.');
+        return;
+      }
 
-    const docPdf = new jsPDF();
-    docPdf.setFontSize(14);
-    docPdf.text('Classements par salle', 14, 14);
-    docPdf.setFontSize(9);
-    docPdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} • QCM App`, 14, 21);
-
-    const body = [];
-    sortedRankings.forEach((group) => {
-      body.push([
-        {
-          content: `${group.faculte} · ${group.salle} · UE ${group.ue} — ${sessionLabel(group.sessionTimestamp)} (${group.count} étudiant(s))`,
-          colSpan: 6,
-          styles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' }
-        }
-      ]);
-      group.participants.forEach((p) => {
-        body.push([
-          p.rank,
-          p.name,
-          `${p.score}/${p.total}`,
-          Number(p.note).toFixed(2),
-          p.isMakeup ? 'Rattrapage' : 'Régulier',
-          p.attempts
-        ]);
+      const { doc, startY } = await createBrandedPdf({
+        title: 'Classements par salle',
+        subtitle: 'Synthèse des performances par faculté, filière, UE et session',
+        metaLines: [
+          `Généré le ${new Date().toLocaleString('fr-FR')}`,
+          `Groupes : ${sortedRankings.length}`
+        ]
       });
-    });
 
-    docPdf.autoTable({
-      startY: 28,
-      head: [['Rang', 'Étudiant', 'Score', 'Note /20', 'Type', 'Tentatives']],
-      body,
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [30, 58, 138] }
-    });
-    docPdf.save(`Classements_par_salle_${new Date().toISOString().slice(0, 10)}.pdf`);
+      const body = [];
+      sortedRankings.forEach((group) => {
+        body.push([
+          {
+            content: `${group.faculte} · ${group.salle} · UE ${group.ue} — ${sessionLabel(group.sessionTimestamp)} (${group.count} étudiant(s))`,
+            colSpan: 6,
+            styles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' }
+          }
+        ]);
+        group.participants.forEach((p) => {
+          body.push([
+            p.rank,
+            p.name,
+            `${p.score}/${p.total}`,
+            Number(p.note).toFixed(2),
+            p.isMakeup ? 'Rattrapage' : 'Régulier',
+            p.attempts
+          ]);
+        });
+      });
+
+      brandedAutoTable(doc, {
+        startY,
+        head: [['Rang', 'Étudiant', 'Score', 'Note /20', 'Type', 'Tentatives']],
+        body,
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      }, { title: 'Classements par salle' });
+      doc.save(`Classements_par_salle_${new Date().toISOString().slice(0, 10)}.pdf`);
+    } catch (err) {
+      console.error('[admin] exportRankingsPDF:', err);
+      alert(`Export PDF impossible : ${err?.message || 'erreur inattendue'}`);
+    }
   };
 
   // ─── Sauvegardes SQLite ──────────────────────────────────────────────
@@ -1700,19 +1798,11 @@ export default function AdminPanel() {
 
   const downloadBackup = async (name) => {
     try {
-      const res = await fetch(`/api/admin/backups/${encodeURIComponent(name)}`, {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` }
+      await downloadFileWithProgress(`/api/admin/backups/${encodeURIComponent(name)}`, {
+        headers: { Authorization: `Bearer ${sessionStorage.getItem('adminToken') || ''}` },
+        filename: name,
+        id: `backup-${name}`
       });
-      if (!res.ok) throw new Error(`Erreur ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
     } catch (err) {
       alert(`Téléchargement impossible : ${err.message}`);
     }
@@ -2204,10 +2294,10 @@ export default function AdminPanel() {
         {/* En-tête desktop */}
         <header className="hidden lg:flex items-center justify-between px-8 py-6 border-b border-slate-800">
           <div>
-            <h2 className="text-xl font-black text-white flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Icon name={currentSection.icon} size={20} className="text-blue-400" />
-              {currentSection.label}
-            </h2>
+              <h2 className="text-xl font-black text-white">{currentSection.label}</h2>
+            </div>
             <p className="text-xs text-slate-500 mt-1">{currentSection.desc}</p>
           </div>
           <div className="flex items-center gap-3">
@@ -5738,6 +5828,265 @@ export default function AdminPanel() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ════════════ ANNONCES CIBLÉES ════════════ */}
+          {activeSection === 'announcements' && (
+            <div className="space-y-6">
+              <div className={`${card} p-6`}>
+                <h3 className="text-sm font-black text-white flex items-center gap-2">
+                  <Icon name="mail" size={18} className="text-blue-400" />
+                  Envoyer une annonce ciblée
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Le message est envoyé comme notification aux étudiants correspondant aux filtres. Laissez un filtre vide pour cibler plus large.
+                </p>
+
+                <form onSubmit={sendAnnouncement} className="mt-5 space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Titre *</span>
+                      <input value={announcementForm.title} onChange={e => setAnnouncementForm(f => ({ ...f, title: e.target.value }))} maxLength={160}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600" placeholder="Ex: Nouvelle ressource disponible" />
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Lien optionnel</span>
+                      <input value={announcementForm.link} onChange={e => setAnnouncementForm(f => ({ ...f, link: e.target.value }))} maxLength={300}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600" placeholder="/dashboard ou /ue/INF232" />
+                    </label>
+                  </div>
+                  <label className="block">
+                    <span className="text-[11px] font-bold text-slate-400">Validité (affichée sur l’accueil jusqu’au)</span>
+                    <input type="datetime-local" value={announcementForm.expiresAt} onChange={e => setAnnouncementForm(f => ({ ...f, expiresAt: e.target.value }))}
+                      className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600" />
+                    <p className="text-[10px] text-slate-500 mt-1">Laissez vide pour une annonce sans expiration.</p>
+                  </label>
+                  <label className="block">
+                    <span className="text-[11px] font-bold text-slate-400">Message *</span>
+                    <textarea value={announcementForm.message} onChange={e => setAnnouncementForm(f => ({ ...f, message: e.target.value }))} rows={4} maxLength={1200}
+                      className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-blue-600 resize-none" placeholder="Votre message aux étudiants…" />
+                  </label>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Faculté</span>
+                      <select value={announcementForm.faculte} onChange={e => setAnnouncementForm(f => ({ ...f, faculte: e.target.value, filiere: '' }))}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600">
+                        <option value="">Toutes</option>
+                        {facultes.map(f => <option key={f.id} value={f.id}>{f.nom || f.id}</option>)}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Filière</span>
+                      <select value={announcementForm.filiere} onChange={e => setAnnouncementForm(f => ({ ...f, filiere: e.target.value }))}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600">
+                        <option value="">Toutes</option>
+                        {catalogFilieres.filter(f => !announcementForm.faculte || f.faculte === announcementForm.faculte).map(f => (
+                          <option key={`${f.faculte}-${f.label}`} value={f.label}>{f.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">Niveau</span>
+                      <select value={announcementForm.niveau} onChange={e => setAnnouncementForm(f => ({ ...f, niveau: e.target.value }))}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600">
+                        <option value="">Tous</option>
+                        {NIVEAUX_DEFAULT.map(n => <option key={n} value={n}>{n}</option>)}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] font-bold text-slate-400">UE (optionnel)</span>
+                      <input value={announcementForm.ue} onChange={e => setAnnouncementForm(f => ({ ...f, ue: e.target.value.toUpperCase() }))} maxLength={40}
+                        className="mt-1 w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-blue-600" placeholder="Ex: INF232" />
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <p className="text-[10px] text-slate-500">
+                      Cible : {[announcementForm.faculte, announcementForm.filiere, announcementForm.niveau, announcementForm.ue].filter(Boolean).join(' · ') || 'Tous les étudiants'}
+                    </p>
+                    <button type="submit" disabled={sendingAnnouncement} className={`${btnPrimary} disabled:opacity-50`}>
+                      <Icon name="mail" size={14} />
+                      {sendingAnnouncement ? 'Envoi…' : 'Envoyer l’annonce'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div className={`${card} overflow-hidden`}>
+                <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider">Annonces envoyées ({announcements.length})</h3>
+                  <button onClick={fetchAnnouncements} className={btnSecondary}><Icon name="refresh" size={13} /> Actualiser</button>
+                </div>
+                {loadingAnnouncements ? (
+                  <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement…</p>
+                ) : announcements.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-10">Aucune annonce envoyée pour le moment.</p>
+                ) : (() => {
+                  // eslint-disable-next-line react-hooks/purity -- affichage statique, pas de subscription
+                  const nowMs = Date.now();
+                  return (
+                    <div className="divide-y divide-slate-800">
+                      {announcements.map((a) => (
+                        <div key={a.id} className="p-4 sm:p-5 flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-sm font-bold text-white">{a.title}</p>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">{a.recipients || 0} destinataire(s)</span>
+                              {a.expiresAt ? (
+                                Date.parse(a.expiresAt) > nowMs
+                                  ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Active</span>
+                                  : <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-400 border border-slate-500/30">Expirée</span>
+                              ) : <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Sans expiration</span>}
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-1 whitespace-pre-wrap">{a.message}</p>
+                            <p className="text-[10px] text-slate-500 mt-2">
+                              {formatDate(a.createdAt)} · {a.audience || 'Tous les étudiants'}{a.link ? ` · ${a.link}` : ''}{a.expiresAt ? ` · Expire le ${formatDate(a.expiresAt)}` : ''}
+                            </p>
+                          </div>
+                          <button onClick={() => deleteAnnouncement(a.id)} aria-label="Supprimer l’annonce" className="shrink-0 w-8 h-8 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-950/50 flex items-center justify-center transition">
+                            <Icon name="trash" size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
+          {/* ════════════ DONS ════════════ */}
+          {activeSection === 'donations' && (
+            <div className="space-y-6">
+              <div className={`${card} p-6 flex flex-col md:flex-row md:items-center justify-between gap-4`}>
+                <div>
+                  <h3 className="text-sm font-black text-white flex items-center gap-2">
+                    <Icon name="heart" size={18} className="text-rose-400" />
+                    Suivi des dons SasPay
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Historique local des paiements initiés depuis la plateforme. Les montants confirmés correspondent aux statuts SUCCESS.
+                  </p>
+                </div>
+                <button onClick={() => { setLoadingDonations(true); fetchDonations(); }} className={btnSecondary}>
+                  <Icon name="refresh" size={13} /> Actualiser
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  { label: 'Total dons', value: donationsSummary?.total ?? '—', color: 'text-white' },
+                  { label: 'Confirmés', value: donationsSummary?.successCount ?? '—', color: 'text-emerald-400' },
+                  { label: 'En attente', value: donationsSummary?.pendingCount ?? '—', color: 'text-amber-400' },
+                  { label: 'Montant reçu', value: `${Number(donationsSummary?.totalSuccess || 0).toLocaleString('fr-FR')} FCFA`, color: 'text-blue-400' }
+                ].map((s) => (
+                  <div key={s.label} className={`${card} p-4`}>
+                    <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">{s.label}</p>
+                    <p className={`text-lg font-black mt-1 ${s.color}`}>{s.value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className={`${card} overflow-hidden`}>
+                <div className="px-6 py-4 border-b border-slate-800">
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider">Transactions ({donations.length})</h3>
+                </div>
+                {loadingDonations ? (
+                  <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement des dons…</p>
+                ) : donations.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-10">Aucun don enregistré pour le moment.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full text-xs">
+                      <thead>
+                        <tr className="bg-slate-950 border-b border-slate-800 text-slate-500 uppercase text-[10px] tracking-wider">
+                          <th className="py-2.5 px-4 text-left">Date</th>
+                          <th className="py-2.5 px-4 text-left">Donateur</th>
+                          <th className="py-2.5 px-4 text-left">Réseau</th>
+                          <th className="py-2.5 px-4 text-right">Montant</th>
+                          <th className="py-2.5 px-4 text-left">Statut</th>
+                          <th className="py-2.5 px-4 text-left">Motif</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {donations.map((d) => (
+                          <tr key={d.id || d.paymentId} className="hover:bg-slate-950/60 transition">
+                            <td className="py-3 px-4 text-slate-400 whitespace-nowrap">{formatDate(d.createdAt)}</td>
+                            <td className="py-3 px-4 text-slate-300">
+                              <div className="font-bold">{d.donorName || 'Donateur'}</div>
+                              <div className="text-[10px] text-slate-500">{d.phoneMasked || ''}</div>
+                            </td>
+                            <td className="py-3 px-4 text-slate-400 uppercase">{d.network || '—'}</td>
+                            <td className="py-3 px-4 text-right font-bold text-white">{Number(d.amount || 0).toLocaleString('fr-FR')} {d.currency || 'FCFA'}</td>
+                            <td className="py-3 px-4">
+                              <span className={`px-2 py-1 rounded-full text-[10px] font-black uppercase ${
+                                d.status === 'SUCCESS' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
+                                d.status === 'PENDING' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30' :
+                                'bg-red-500/15 text-red-400 border border-red-500/30'
+                              }`}>{d.status || '—'}</span>
+                            </td>
+                            <td className="py-3 px-4 text-slate-500 max-w-[280px] truncate" title={d.statusReason || ''}>{d.statusReason || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ════════════ JOURNAL D'AUDIT ════════════ */}
+          {activeSection === 'audit' && (
+            <div className="space-y-6">
+              <div className={`${card} p-6 flex flex-col md:flex-row md:items-center justify-between gap-4`}>
+                <div>
+                  <h3 className="text-sm font-black text-white flex items-center gap-2">
+                    <Icon name="shield" size={18} className="text-blue-400" />
+                    Journal d’audit
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Actions sensibles enregistrées côté serveur pour le suivi administratif.
+                  </p>
+                </div>
+                <button onClick={() => { setLoadingAudit(true); fetchAuditLogs(); }} className={btnSecondary}>
+                  <Icon name="refresh" size={13} /> Actualiser
+                </button>
+              </div>
+              <div className={`${card} overflow-hidden`}>
+                {loadingAudit ? (
+                  <p className="text-xs text-slate-500 text-center py-10 animate-pulse">Chargement du journal…</p>
+                ) : auditLogs.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-10">Aucune action enregistrée pour le moment.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full text-xs">
+                      <thead>
+                        <tr className="bg-slate-950 border-b border-slate-800 text-slate-500 uppercase text-[10px] tracking-wider">
+                          <th className="py-2.5 px-4 text-left">Date</th>
+                          <th className="py-2.5 px-4 text-left">Acteur</th>
+                          <th className="py-2.5 px-4 text-left">Action</th>
+                          <th className="py-2.5 px-4 text-left">Entité</th>
+                          <th className="py-2.5 px-4 text-left">Détails</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {auditLogs.map((l) => (
+                          <tr key={l.id} className="hover:bg-slate-950/60 transition">
+                            <td className="py-3 px-4 text-slate-400 whitespace-nowrap">{formatDate(l.createdAt)}</td>
+                            <td className="py-3 px-4 text-slate-300">{l.actorName || l.actorType || 'admin'}</td>
+                            <td className="py-3 px-4 font-bold text-white">{l.action}</td>
+                            <td className="py-3 px-4 text-slate-400">{[l.entity, l.entityId].filter(Boolean).join(' · ') || '—'}</td>
+                            <td className="py-3 px-4 text-slate-500 max-w-[320px] truncate" title={l.details || ''}>{l.details || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

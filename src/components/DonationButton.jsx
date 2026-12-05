@@ -10,6 +10,7 @@ const NETWORKS = [
   { id: 'orange_cm', label: 'Orange Money', sub: 'Orange Cameroun' },
   { id: 'mtn_cm', label: 'MTN Mobile Money', sub: 'MTN Cameroun' }
 ];
+const FALLBACK_USSD = { mtn_cm: '*126#', orange_cm: '#150#' };
 
 function formatFcfa(value) {
   return `${Number(value).toLocaleString('fr-FR')} FCFA`;
@@ -41,7 +42,14 @@ export default function DonationButton({ className = '', compact = false, varian
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [options, setOptions] = useState([]);
+  const [optionsLoaded, setOptionsLoaded] = useState(false);
+  const [prepaymentOtp, setPrepaymentOtp] = useState('');
+  const [paymentInstructions, setPaymentInstructions] = useState('');
+  const [postOtp, setPostOtp] = useState('');
   const [loading, setLoading] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [paymentId, setPaymentId] = useState('');
@@ -53,13 +61,36 @@ export default function DonationButton({ className = '', compact = false, varian
   const amountValid = Number.isFinite(selectedAmount) && selectedAmount >= MIN_AMOUNT && selectedAmount <= MAX_AMOUNT;
   const normalizedPhone = normalizeCmPhone(phone);
   const phoneValid = !!normalizedPhone;
+  const selectedOption = options.find(o => o.code === network) || null;
+  const networkUnavailable = optionsLoaded && selectedOption?.available === false;
+  const otpRequired = !!selectedOption?.otpRequired;
 
   function stopPolling() {
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
   }
   useEffect(() => () => stopPolling(), []);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
+    let cancelled = false;
+    api('/donations/options')
+      .then((data) => {
+        if (cancelled) return;
+        const list = Array.isArray(data?.options) ? data.options : [];
+        setOptions(list);
+        setNetwork((current) => {
+          const currentOption = list.find(o => o.code === current);
+          if (currentOption?.available === false) return list.find(o => o.available)?.code || current;
+          return current;
+        });
+      })
+      .catch(() => { if (!cancelled) setOptions([]); })
+      .finally(() => { if (!cancelled) setOptionsLoaded(true); });
+    return () => { cancelled = true; };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape' && !loading) { stopPolling(); setOpen(false); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -67,11 +98,25 @@ export default function DonationButton({ className = '', compact = false, varian
 
   function resetFlow() {
     stopPolling();
-    setStep(1); setError(''); setInfo(''); setLoading(false);
+    setStep(1); setError(''); setInfo(''); setLoading(false); setOtpBusy(false); setRetrying(false);
     setPaymentId(''); setPaymentStatus(''); setLastCheck('');
+    setPaymentInstructions(''); setPostOtp(''); setPrepaymentOtp('');
   }
-  function openModal() { setError(''); setInfo(''); setOpen(true); }
-  function closeModal() { if (loading) return; stopPolling(); setOpen(false); }
+  function openModal() { resetFlow(); setOptionsLoaded(false); setOpen(true); }
+  function closeModal() { if (loading || otpBusy || retrying) return; stopPolling(); setOpen(false); }
+
+  function applyPaymentResult(data, id) {
+    if (isFinalSuccess(data?.status)) {
+      stopPolling();
+      setError(''); setInfo(''); setStep(4);
+      return true;
+    }
+    setPaymentStatus(String(data?.status || 'PENDING').toUpperCase());
+    setLastCheck(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    if (data?.instructions) setPaymentInstructions(String(data.instructions));
+    if (id) startPolling(id);
+    return false;
+  }
 
   async function verifyPayment(id = paymentId, silent = false) {
     if (!id) return;
@@ -83,13 +128,18 @@ export default function DonationButton({ className = '', compact = false, varian
       setLastCheck(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       if (isFinalSuccess(status)) {
         stopPolling();
-        setError('');
-        setInfo('');
-        setStep(4);
+        setError(''); setInfo(''); setStep(4);
       } else if (isFinalFailure(status)) {
         stopPolling();
         setInfo('');
-        setError(data?.failureReason || 'Le paiement n’a pas abouti. Vous pouvez relancer un soutien.');
+        if (data?.insufficientBalance) {
+          const wallet = network === 'orange_cm' ? 'Orange Money' : network === 'mtn_cm' ? 'MTN Mobile Money' : 'Mobile Money';
+          setError(`Votre solde ${wallet} est insuffisant. Rechargez votre compte, puis réessayez.`);
+        } else if (data?.notConfirmed) {
+          setError('La demande n’a pas été confirmée depuis le téléphone. Vérifiez que le numéro correspond bien à l’opérateur choisi, puis relancez.');
+        } else {
+          setError(data?.failureReason || 'Le paiement n’a pas abouti côté opérateur. Vous pouvez relancer la demande.');
+        }
       } else {
         setError('');
         if (!silent) setInfo('Paiement toujours en attente. Confirmez la demande sur votre téléphone, puis réessayez.');
@@ -108,23 +158,38 @@ export default function DonationButton({ className = '', compact = false, varian
 
   async function handleInitiate(e) {
     e.preventDefault();
-    setError('');
-    setInfo('');
+    setError(''); setInfo('');
     if (!amountValid) { setError(`Montant invalide : entre ${MIN_AMOUNT.toLocaleString('fr-FR')} et ${MAX_AMOUNT.toLocaleString('fr-FR')} FCFA.`); return; }
     if (!phoneValid) { setError('Numéro Cameroun invalide. Exemple : 6XXXXXXXX ou +2376XXXXXXXX.'); return; }
+    if (networkUnavailable) { setError('Cet opérateur n’est pas disponible pour les dons pour le moment. Choisissez l’autre réseau.'); return; }
+    if (otpRequired && !prepaymentOtp.trim()) {
+      setError(selectedOption?.otpInstructions || 'Ce réseau exige un code de paiement avant de continuer.');
+      return;
+    }
     setLoading(true);
     try {
       const data = await api('/donations/initiate', {
         method: 'POST',
-        body: { amount: selectedAmount, name, email, phone: normalizedPhone, network }
+        body: {
+          amount: selectedAmount,
+          name,
+          email,
+          phone: normalizedPhone,
+          network,
+          ...(otpRequired ? { otp: prepaymentOtp.trim() } : {})
+        }
       });
-      if (data?.checkoutUrl) { window.location.href = data.checkoutUrl; return; }
+      if (data?.checkoutUrl) {
+        setInfo('Redirection vers la page de paiement SasPay...');
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
       if (data?.paymentId) {
         setPaymentId(data.paymentId);
-        setPaymentStatus(String(data?.status || 'PENDING').toUpperCase());
+        setPaymentInstructions(String(data?.instructions || ''));
+        setPostOtp('');
+        if (applyPaymentResult(data, data.paymentId)) return;
         setStep(3);
-        setLastCheck(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-        startPolling(data.paymentId);
         return;
       }
       setError('Réponse de paiement inattendue. Merci de réessayer.');
@@ -132,6 +197,45 @@ export default function DonationButton({ className = '', compact = false, varian
       setError(err?.message || 'Impossible d’initier le paiement. Merci de réessayer.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleConfirmOtp(e) {
+    e.preventDefault();
+    if (!paymentId || !postOtp.trim()) return;
+    setError(''); setInfo(''); setOtpBusy(true);
+    try {
+      const data = await api(`/donations/confirm-otp/${encodeURIComponent(paymentId)}`, {
+        method: 'POST',
+        body: { otp: postOtp.trim() }
+      });
+      if (applyPaymentResult(data, paymentId)) return;
+      setInfo('Code transmis. Vérification du statut en cours...');
+      await verifyPayment(paymentId, true);
+    } catch (err) {
+      setError(err?.message || 'Impossible de confirmer ce code. Vérifiez le code reçu puis réessayez.');
+    } finally {
+      setOtpBusy(false);
+    }
+  }
+
+  async function handleRetry() {
+    if (!paymentId) return;
+    setError(''); setInfo(''); setRetrying(true);
+    try {
+      const data = await api(`/donations/retry/${encodeURIComponent(paymentId)}`, { method: 'POST' });
+      if (data?.checkoutUrl) {
+        setInfo('Redirection vers la page de paiement SasPay...');
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
+      if (applyPaymentResult(data, paymentId)) return;
+      setStep(3);
+      setInfo('Une nouvelle demande a été envoyée sur votre téléphone.');
+    } catch (err) {
+      setError(err?.message || 'Impossible de relancer le paiement pour le moment.');
+    } finally {
+      setRetrying(false);
     }
   }
 
@@ -174,7 +278,7 @@ export default function DonationButton({ className = '', compact = false, varian
                   <p className="text-[11px] text-slate-400 truncate">Encouragez les administrateurs de la plateforme</p>
                 </div>
               </div>
-              <button type="button" onClick={closeModal} disabled={loading} className="shrink-0 w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition disabled:opacity-50" aria-label="Fermer">
+              <button type="button" onClick={closeModal} disabled={loading || otpBusy || retrying} className="shrink-0 w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition disabled:opacity-50" aria-label="Fermer">
                 <Icon name="close" size={18} />
               </button>
             </div>
@@ -256,14 +360,16 @@ export default function DonationButton({ className = '', compact = false, varian
                     <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2">Opérateur</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {NETWORKS.map((n) => {
+                        const option = options.find(o => o.code === n.id);
+                        const unavailable = optionsLoaded && option?.available === false;
                         const active = network === n.id;
                         return (
-                          <button key={n.id} type="button" onClick={() => setNetwork(n.id)}
-                            className={`p-4 rounded-2xl border text-left transition ${active ? 'bg-slate-800 border-indigo-400/50' : 'bg-slate-950/30 border-slate-700 hover:border-slate-500'}`}>
+                          <button key={n.id} type="button" disabled={unavailable} onClick={() => { setNetwork(n.id); setPrepaymentOtp(''); setError(''); }}
+                            className={`p-4 rounded-2xl border text-left transition disabled:opacity-45 disabled:cursor-not-allowed ${active ? 'bg-slate-800 border-indigo-400/50' : 'bg-slate-950/30 border-slate-700 hover:border-slate-500'}`}>
                             <div className="flex items-center justify-between gap-3">
                               <div>
                                 <p className={`text-sm font-black ${active ? 'text-white' : 'text-slate-200'}`}>{n.label}</p>
-                                <p className="text-xs text-slate-500 mt-0.5">{n.sub}</p>
+                                <p className="text-xs text-slate-500 mt-0.5">{unavailable ? 'Indisponible pour le moment' : n.sub}</p>
                               </div>
                               <span className={`w-5 h-5 rounded-full border-2 shrink-0 ${active ? 'border-indigo-400 bg-indigo-400' : 'border-slate-600'}`} />
                             </div>
@@ -277,8 +383,21 @@ export default function DonationButton({ className = '', compact = false, varian
                     <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Numéro Mobile Money <span className="text-indigo-400">*</span></span>
                     <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" placeholder="6XXXXXXXX"
                       className="mt-2 w-full px-4 py-3 rounded-2xl bg-slate-950/50 border border-slate-700 text-sm text-white placeholder:text-slate-600 outline-none focus:border-indigo-400/60 transition" />
-                    <span className="text-[11px] text-slate-500 mt-2 block">Vous confirmerez la transaction sur votre téléphone. Ne partagez jamais votre code PIN.</span>
+                    <span className="text-[11px] text-slate-500 mt-2 block">Le solde est vérifié par l’opérateur au moment de la validation. Ne partagez jamais votre code PIN.</span>
                   </label>
+
+                  {otpRequired && (
+                    <div className="bg-amber-500/10 border border-amber-400/25 rounded-2xl p-4 space-y-3">
+                      <div>
+                        <p className="text-[11px] font-black uppercase tracking-wider text-amber-300">Code de paiement à obtenir avant l’envoi</p>
+                        <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">{selectedOption?.otpInstructions || 'Composez le code USSD indiqué par votre opérateur pour obtenir votre code de paiement.'}</p>
+                      </div>
+                      <input type="text" inputMode="numeric" value={prepaymentOtp} onChange={(e) => { setPrepaymentOtp(e.target.value); setError(''); }}
+                        placeholder="Code obtenu par USSD" maxLength={20}
+                        className="w-full px-4 py-3 rounded-xl bg-slate-950/60 border border-amber-400/30 text-sm text-white placeholder:text-slate-600 outline-none focus:border-amber-400/60 transition" />
+                      <p className="text-[11px] text-amber-200/80">Ce code de paiement n’est pas votre code PIN.</p>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="block">
@@ -295,7 +414,7 @@ export default function DonationButton({ className = '', compact = false, varian
 
                   {error && <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-xl px-4 py-3">{error}</div>}
 
-                  <button type="submit" disabled={loading || !phoneValid}
+                  <button type="submit" disabled={loading || !phoneValid || networkUnavailable}
                     className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-black transition shadow-lg shadow-indigo-500/20">
                     {loading ? 'Traitement...' : `Envoyer la demande de ${formatFcfa(selectedAmount)}`}
                   </button>
@@ -313,23 +432,53 @@ export default function DonationButton({ className = '', compact = false, varian
                     <h3 className="text-2xl font-black text-white mt-2">{formatFcfa(selectedAmount)}</h3>
                     <p className="text-sm text-slate-400 mt-3 leading-relaxed">
                       {isFinalFailure(paymentStatus)
-                        ? 'La transaction n’a pas été confirmée. Vous pouvez réessayer.'
-                        : 'Une demande a été envoyée sur votre téléphone. Confirmez-la avec votre code opérateur pour finaliser le don.'}
+                        ? 'La transaction n’a pas été confirmée. Vous pouvez relancer la demande.'
+                        : (paymentInstructions || 'Une demande a été envoyée sur votre téléphone. Confirmez-la pour finaliser le don.')}
                     </p>
                     {!isFinalFailure(paymentStatus) && (
-                      <p className="text-[11px] text-slate-500 mt-3">Vérification automatique toutes les 5s{lastCheck ? ` · ${lastCheck}` : ''}</p>
+                      <>
+                        <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
+                          Si la notification ne s’affiche pas, composez <span className="font-black text-slate-300">{FALLBACK_USSD[network]}</span> et choisissez le paiement en attente.
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-1">Vérification automatique toutes les 5s{lastCheck ? ` · ${lastCheck}` : ''}</p>
+                      </>
                     )}
                   </div>
+
+                  {!isFinalFailure(paymentStatus) && (
+                    <form onSubmit={handleConfirmOtp} className="bg-slate-950/30 border border-slate-800 rounded-2xl p-4 space-y-3">
+                      <div>
+                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Code reçu par SMS</p>
+                        <p className="text-xs text-slate-400 mt-1">À remplir uniquement si votre opérateur vous envoie un code après la demande. Jamais votre code PIN.</p>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input type="text" inputMode="numeric" value={postOtp} onChange={(e) => { setPostOtp(e.target.value); setError(''); }}
+                          placeholder="Code de confirmation (si demandé)" maxLength={20}
+                          className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder:text-slate-600 outline-none focus:border-indigo-400/60 transition" />
+                        <button type="submit" disabled={otpBusy || !postOtp.trim()}
+                          className="shrink-0 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-bold transition disabled:opacity-45">
+                          {otpBusy ? 'Envoi...' : 'Valider le code'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
                   {error && <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-xl px-4 py-3 text-center">{error}</div>}
                   {info && !error && <div className="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-3 text-center">{info}</div>}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <button type="button" onClick={() => verifyPayment(paymentId, false)} disabled={loading}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white text-sm font-black transition">
-                      {loading ? 'Vérification...' : 'J’ai confirmé sur mon téléphone'}
-                    </button>
-                    <button type="button" onClick={() => verifyPayment(paymentId, false)} disabled={loading}
+                    {isFinalFailure(paymentStatus) ? (
+                      <button type="button" onClick={handleRetry} disabled={retrying}
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white text-sm font-black transition">
+                        {retrying ? 'Relance...' : 'Relancer la demande'}
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => verifyPayment(paymentId, false)} disabled={loading}
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white text-sm font-black transition">
+                        {loading ? 'Vérification...' : 'J’ai confirmé sur mon téléphone'}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => verifyPayment(paymentId, false)} disabled={loading || isFinalFailure(paymentStatus)}
                       className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-50 text-slate-200 text-sm font-bold transition">
                       Actualiser le statut
                     </button>
