@@ -11,6 +11,7 @@ import {
 import Icon from './ui/icons.jsx';
 import { EmptyState, Skeleton } from './ui/Feedback.jsx';
 import { useToast } from './ui/toast.js';
+import Reveal from './ui/Reveal.jsx';
 import { groupResourcesByUe, ueCode } from '../utils/ueCatalog.js';
 
 const MAX_FILE_MB = 25;
@@ -206,7 +207,7 @@ export default function StudentResources() {
     <div className="flex-1 bg-slate-950 py-8 px-4">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
         {/* En-tête */}
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <Reveal variant="fade-down" className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <Link
               to="/dashboard"
@@ -236,7 +237,7 @@ export default function StudentResources() {
               {totalDownloads} téléchargement(s)
             </span>
           </div>
-        </div>
+        </Reveal>
 
         {ueParam && (
           <div className="bg-emerald-950/40 border border-emerald-800/60 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -284,7 +285,9 @@ export default function StudentResources() {
         )}
 
         {/* Dépôt */}
-        <form
+        <Reveal
+          as="form"
+          variant="fade-right"
           onSubmit={handleUpload}
           className="bg-slate-900/70 border border-slate-800 rounded-3xl p-5 space-y-3"
         >
@@ -376,10 +379,10 @@ export default function StudentResources() {
               {uploading ? 'Publication…' : 'Publier'}
             </button>
           </div>
-        </form>
+        </Reveal>
 
         {/* Liste classée par type */}
-        <div className="bg-slate-900/70 border border-slate-800 rounded-3xl p-5">
+        <Reveal variant="fade-up" delay={80} className="bg-slate-900/70 border border-slate-800 rounded-3xl p-5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="text-sm font-black text-white flex items-center gap-2">
               <Icon name="document" size={16} className="text-blue-400" />
@@ -439,8 +442,14 @@ export default function StudentResources() {
             </p>
           ) : (
             <div className="space-y-7">
-              {groupedResources.map((group) => (
-                <section key={group.code} className="space-y-3">
+              {groupedResources.map((group, groupIndex) => (
+                <Reveal
+                  as="section"
+                  key={group.code}
+                  variant={groupIndex % 2 === 0 ? 'fade-up' : 'scale'}
+                  delay={groupIndex * 50}
+                  className="space-y-3"
+                >
                   <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-800 pb-2">
                     <h3 className="text-xs font-black text-white flex items-center gap-2">
                       <Icon name="book" size={14} className="text-emerald-400" />
@@ -523,11 +532,11 @@ export default function StudentResources() {
                       </div>
                     </div>
                   ))}
-                </section>
+                </Reveal>
               ))}
             </div>
           )}
-        </div>
+        </Reveal>
       </div>
     </div>
   );

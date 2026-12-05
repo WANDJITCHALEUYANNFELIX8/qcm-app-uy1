@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import AdminPanel from './AdminPanel';
 import QuizSession from './QuizSession';
 import Login from './components/Login';
@@ -62,6 +62,7 @@ function OnlyPublic({ children }) {
 
 // ── Layout standard : navbar partagée + contenu + footer ─────────────
 function Layout({ children }) {
+  const location = useLocation();
   return (
     <div className="min-h-screen flex flex-col bg-slate-950">
       <OfflineBanner />
@@ -69,7 +70,9 @@ function Layout({ children }) {
       <UpdateBanner />
       <ScrollProgress />
       <Navbar />
-      <div className="flex-1 flex flex-col">{children}</div>
+      <div key={location.pathname} className="page-enter flex-1 flex flex-col">
+        {children}
+      </div>
       <Footer />
     </div>
   );

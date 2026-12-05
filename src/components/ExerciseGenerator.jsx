@@ -4,6 +4,7 @@ import { api, getSession } from '../services/api';
 import usePageTitle from '../hooks/usePageTitle';
 import { pathwayFor } from '../utils/studentProfile.js';
 import Icon from './ui/icons.jsx';
+import Reveal from './ui/Reveal.jsx';
 
 const MAX_FILE_MB = 25;
 
@@ -443,7 +444,7 @@ export default function ExerciseGenerator() {
     <div className="flex-1 bg-slate-950 py-8 px-4 pb-28 md:pb-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
         {/* En-tête */}
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <Reveal variant="fade-down" className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <Link
               to="/dashboard"
@@ -466,7 +467,7 @@ export default function ExerciseGenerator() {
           <span className="self-start bg-slate-900 border border-slate-800 text-slate-300 text-[11px] font-bold px-3 py-1.5 rounded-full">
             {documents.length} document(s)
           </span>
-        </div>
+        </Reveal>
 
         {(error || notice || revisionError) && (
           <div
@@ -482,7 +483,7 @@ export default function ExerciseGenerator() {
 
         <div className="grid lg:grid-cols-5 gap-5 items-start">
           {/* Documents */}
-          <section className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <Reveal as="section" variant="fade-right" className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
             <h2 className="text-sm font-black text-white flex items-center gap-2">
               <Icon name="document" size={16} className="text-blue-400" />
               Mes documents
@@ -567,10 +568,10 @@ export default function ExerciseGenerator() {
                 'Sans sélection, les 5 documents les plus récents sont utilisés.'
               )}
             </p>
-          </section>
+          </Reveal>
 
           {/* Paramètres + résultat */}
-          <section className="lg:col-span-3 space-y-5">
+          <Reveal as="section" variant="fade-left" delay={80} className="lg:col-span-3 space-y-5">
             <form onSubmit={handleGenerate} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
               <h2 className="text-sm font-black text-white flex items-center gap-2">
                 <Icon name="sparkles" size={16} className="text-blue-400" />
@@ -672,12 +673,12 @@ export default function ExerciseGenerator() {
                 ))}
               </div>
             )}
-          </section>
+          </Reveal>
         </div>
 
         {/* Dix invites de révision sur le sujet généré */}
         {generationId && (
-          <section className="bg-slate-900 border border-indigo-800/50 rounded-2xl p-5">
+          <Reveal as="section" variant="fade-up" delay={60} className="bg-slate-900 border border-indigo-800/50 rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <h2 className="text-sm font-black text-white flex items-center gap-2">
@@ -743,12 +744,12 @@ export default function ExerciseGenerator() {
                 ))}
               </div>
             )}
-          </section>
+          </Reveal>
         )}
 
         {/* Historique */}
         {history.length > 0 && (
-          <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <Reveal as="section" variant="scale" delay={100} className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
             <h2 className="text-sm font-black text-white flex items-center gap-2">
               <Icon name="clock" size={16} className="text-blue-400" />
               Mes générations récentes
@@ -817,7 +818,7 @@ export default function ExerciseGenerator() {
                 );
               })}
             </div>
-          </section>
+          </Reveal>
         )}
       </div>
     </div>

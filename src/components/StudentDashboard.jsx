@@ -6,6 +6,7 @@ import ContactAdmin from './ContactAdmin';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
 import { EmptyState } from './ui/Feedback.jsx';
+import Reveal from './ui/Reveal.jsx';
 import { pathwayFor } from '../utils/studentProfile.js';
 import { isHighlighted, quizStatus } from '../utils/ueCatalog.js';
 
@@ -480,7 +481,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* ── À faire aujourd'hui : priorité visible dès l'ouverture ── */}
-        <section aria-label="À faire aujourd'hui" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+        <Reveal as="section" aria-label="À faire aujourd'hui" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-600/15 text-blue-300">
@@ -542,10 +543,10 @@ export default function StudentDashboard() {
               </Link>
             )}
           </div>
-        </section>
+        </Reveal>
 
         {/* ── Progression par UE et recommandation ciblée ── */}
-        <section id="dashboard-progression" aria-label="Ma progression" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+        <Reveal as="section" id="dashboard-progression" aria-label="Ma progression" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-600/15 text-indigo-300">
@@ -619,7 +620,7 @@ export default function StudentDashboard() {
               </div>
             </>
           )}
-        </section>
+        </Reveal>
 
         {/* ── Parcours Tuteur IA (maths, physique, L3 et au-delà) ── */}
         {pathway.highlighted && (

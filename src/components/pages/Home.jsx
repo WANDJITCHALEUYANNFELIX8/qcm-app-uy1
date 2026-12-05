@@ -7,6 +7,7 @@ import Icon from '../ui/icons.jsx';
 import { APK_DOWNLOAD_URL, FEATURES, STEPS } from '../../constants/portalInfo.js';
 import { showApkDownload } from '../../utils/appEnvironment.js';
 import DonationButton from '../DonationButton.jsx';
+import Reveal from '../ui/Reveal.jsx';
 
 // Chaîne officielle QCM App : invitée sur toutes les pages, connecté ou non.
 const WHATSAPP_CHANNEL = 'https://whatsapp.com/channel/0029Vb96OnjLCoXA4RDPES2n';
@@ -85,33 +86,42 @@ export default function Home() {
         </div>
 
         <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-16 sm:pt-16 sm:pb-24 text-center">
-          <span className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold px-4 py-1.5 rounded-full">
-            <Icon name="graduation" size={14} />
-            QCM App · Évaluation en ligne 2026
-          </span>
-
-          <h1 className="text-4xl md:text-5xl font-black text-white leading-tight max-w-3xl mx-auto mt-6">
-            Vos évaluations QCM{' '}
-            <span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
-              en ligne et sans stress
+          <Reveal variant="fade-down" delay={0}>
+            <span className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold px-4 py-1.5 rounded-full">
+              <Icon name="graduation" size={14} />
+              QCM App · Évaluation en ligne 2026
             </span>
-          </h1>
+          </Reveal>
 
-          <p className="text-slate-300 text-sm md:text-base max-w-2xl mx-auto mt-5 leading-relaxed">
-            Passez vos évaluations officielles en ligne : questions chronométrées, corrections
-            détaillées, rattrapages garantis et emploi du temps public.
-          </p>
+          <Reveal variant="blur" delay={80}>
+            <h1 className="text-4xl md:text-5xl font-black text-white leading-tight max-w-3xl mx-auto mt-6">
+              Vos évaluations QCM{' '}
+              <span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
+                en ligne et sans stress
+              </span>
+            </h1>
+          </Reveal>
+
+          <Reveal variant="fade-up" delay={160}>
+            <p className="text-slate-300 text-sm md:text-base max-w-2xl mx-auto mt-5 leading-relaxed">
+              Passez vos évaluations officielles en ligne : questions chronométrées, corrections
+              détaillées, rattrapages garantis et emploi du temps public.
+            </p>
+          </Reveal>
 
           {/* Repère animé : QCM et examens à venir, sans changer la palette. */}
-          <div className="qcm-soft-float mt-5 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1.5 text-xs font-bold text-blue-300">
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span className="qcm-soft-pulse absolute inline-flex h-full w-full rounded-full bg-blue-400" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-400" />
-            </span>
-            <Icon name="calendar" size={14} />
-            QCM & examens à venir
-          </div>
+          <Reveal variant="scale" delay={220}>
+            <div className="qcm-soft-float mt-5 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1.5 text-xs font-bold text-blue-300">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="qcm-soft-pulse absolute inline-flex h-full w-full rounded-full bg-blue-400" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-400" />
+              </span>
+              <Icon name="calendar" size={14} />
+              QCM & examens à venir
+            </div>
+          </Reveal>
 
+          <Reveal variant="fade-up" delay={280}>
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 mt-8">
             {user ? (
               <>
@@ -155,7 +165,9 @@ export default function Home() {
               </>
             )}
           </div>
+          </Reveal>
 
+          <Reveal variant="fade-up" delay={360}>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <a
               href={WHATSAPP_CHANNEL}
@@ -177,12 +189,13 @@ export default function Home() {
               </a>
             )}
           </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ── Soutien à la plateforme ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10" aria-label="Soutenir QCM App">
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center gap-4 md:gap-7">
+        <Reveal variant="fade-up" className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center gap-4 md:gap-7">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-500/15 border border-indigo-400/20 text-indigo-400 flex items-center justify-center shrink-0">
             <Icon name="heart" size={26} />
           </div>
@@ -196,15 +209,17 @@ export default function Home() {
           <div className="shrink-0 w-full md:w-auto">
             <DonationButton variant="card" className="w-full md:w-auto" />
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* ── Statistiques en direct ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10 relative z-10" aria-label="Statistiques du portail">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {statCards.map(s => (
-            <div
+          {statCards.map((s, index) => (
+            <Reveal
               key={s.label}
+              variant="scale"
+              delay={index * 70}
               className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl shadow-black/30"
             >
               <div className="flex items-center justify-between">
@@ -216,7 +231,7 @@ export default function Home() {
               <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold mt-1">
                 {s.label}
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -224,7 +239,7 @@ export default function Home() {
       {/* ── IA & documents : ce que beaucoup d'étudiants ignorent ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14" aria-label="Tuteur IA et partage de cours">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="relative overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-indigo-950 border border-blue-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
+          <Reveal variant="fade-right" className="relative overflow-hidden bg-gradient-to-br from-blue-950 via-slate-900 to-indigo-950 border border-blue-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-blue-600/20 rounded-full blur-3xl" aria-hidden="true" />
             <div className="relative">
               <span className="inline-flex items-center gap-2 bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11px] font-bold px-3 py-1 rounded-full">
@@ -249,9 +264,9 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-          </div>
+          </Reveal>
 
-          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 border border-emerald-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
+          <Reveal variant="fade-left" delay={80} className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 border border-emerald-700/40 rounded-3xl p-5 sm:p-6 md:p-8">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-emerald-600/20 rounded-full blur-3xl" aria-hidden="true" />
             <div className="relative">
               <span className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold px-3 py-1 rounded-full">
@@ -276,7 +291,7 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -300,17 +315,19 @@ export default function Home() {
             </div>
 
             <div className={`${showFeatures ? 'grid' : 'hidden'} md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4`}>
-              {FEATURES.map(f => (
-                <div
+              {FEATURES.map((f, index) => (
+                <Reveal
                   key={f.title}
-                  className="bg-slate-900 border border-slate-800 hover:border-blue-500/40 rounded-2xl p-4 sm:p-5 transition"
+                  variant={index % 2 === 0 ? 'fade-up' : 'scale'}
+                  delay={index * 60}
+                  className="bg-slate-900 border border-slate-800 hover:border-blue-500/40 rounded-2xl p-4 sm:p-5"
                 >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${f.style}`}>
                     <Icon name={f.icon} size={20} />
                   </div>
                   <h3 className="font-black text-white text-sm">{f.title}</h3>
                   <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{f.desc}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </section>
@@ -331,14 +348,19 @@ export default function Home() {
             </div>
 
             <div className={`${showSteps ? 'grid' : 'hidden'} md:grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4`}>
-              {STEPS.map(s => (
-                <div key={s.n} className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-6 relative">
+              {STEPS.map((s, index) => (
+                <Reveal
+                  key={s.n}
+                  variant="fade-up"
+                  delay={index * 90}
+                  className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-6 relative"
+                >
                   <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow-lg shadow-blue-600/30">
                     {s.n}
                   </div>
                   <h3 className="font-black text-white text-sm mt-4">{s.title}</h3>
                   <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{s.desc}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </section>
@@ -347,7 +369,7 @@ export default function Home() {
 
       {/* ── Appel à l'action final ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-14 mb-6">
-        <div className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-7 sm:p-10 md:p-14 text-center">
+        <Reveal variant="scale" className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-7 sm:p-10 md:p-14 text-center">
           <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/10 rounded-full blur-3xl" aria-hidden="true" />
           <div className="relative">
             <h2 className="text-2xl md:text-3xl font-black text-white">
@@ -393,7 +415,7 @@ export default function Home() {
               Suivre la chaîne WhatsApp officielle
             </a>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

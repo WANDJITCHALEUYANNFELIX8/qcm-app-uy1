@@ -5,6 +5,7 @@ import { getCurrentUser } from '../../services/authService';
 import usePageTitle from '../../hooks/usePageTitle';
 import Icon from '../ui/icons.jsx';
 import { Breadcrumbs } from '../ui/Feedback.jsx';
+import Reveal from '../ui/Reveal.jsx';
 import { resourceTypeIcon, resourceTypeLabel } from '../../constants/resourceTypes.js';
 import {
   QUIZ_STATUS_META,
@@ -159,7 +160,7 @@ export default function UeDetail() {
           ]} />
         </div>
 
-        <div className="bg-gradient-to-r from-blue-950/70 via-slate-900 to-slate-900 border border-blue-700/40 rounded-3xl p-6">
+        <Reveal variant="fade-up" className="bg-gradient-to-r from-blue-950/70 via-slate-900 to-slate-900 border border-blue-700/40 rounded-3xl p-6">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -184,7 +185,7 @@ export default function UeDetail() {
               Déposer un document dans cette UE
             </Link>
           </div>
-        </div>
+        </Reveal>
 
         {error && (
           <div className="bg-red-950/50 border border-red-800 text-red-300 text-xs rounded-xl p-3">
@@ -197,7 +198,7 @@ export default function UeDetail() {
         ) : (
           <>
             {/* ── QCM en cours et à venir (mis en avant) ── */}
-            <section className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
+            <Reveal as="section" variant="fade-right" className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
                   <h2 className="text-lg font-black text-white flex items-center gap-2">
@@ -248,10 +249,10 @@ export default function UeDetail() {
                   })}
                 </div>
               )}
-            </section>
+            </Reveal>
 
             {/* ── Cours, TD, TP, anciens sujets et corrigés ── */}
-            <section className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
+            <Reveal as="section" variant="fade-left" delay={60} className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
                   <h2 className="text-lg font-black text-white flex items-center gap-2">
@@ -305,10 +306,10 @@ export default function UeDetail() {
                   ))}
                 </div>
               )}
-            </section>
+            </Reveal>
 
             {/* ── QCM passés + rattrapages, regroupés dans l'UE ── */}
-            <section className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
+            <Reveal as="section" variant="scale" delay={120} className="bg-slate-900/70 border border-slate-800 rounded-3xl p-6">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <div>
                   <h2 className="text-lg font-black text-white flex items-center gap-2">
@@ -385,7 +386,7 @@ export default function UeDetail() {
                   ))}
                 </div>
               )}
-            </section>
+            </Reveal>
           </>
         )}
       </div>

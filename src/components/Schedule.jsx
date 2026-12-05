@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getCurrentUser } from '../services/authService';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
+import Reveal from './ui/Reveal.jsx';
 
 export default function Schedule() {
   usePageTitle('Emploi du temps');
@@ -234,7 +235,7 @@ export default function Schedule() {
   return (
     <div className="flex-1 bg-slate-950 p-4 md:p-8">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+        <Reveal variant="fade-down" className="flex items-center justify-between flex-wrap gap-2">
           {user ? (
             <Link to="/dashboard" className="text-blue-400 hover:text-blue-300 text-xs font-bold flex items-center gap-1.5 transition">
               <Icon name="arrow-left" size={14} />
@@ -249,15 +250,15 @@ export default function Schedule() {
           <span className="text-xs text-slate-500">
             {user ? `${user.filiere} • ${user.niveau}` : 'Consultation publique'}
           </span>
-        </div>
+        </Reveal>
 
-        <div>
+        <Reveal variant="fade-up" delay={60}>
           <h1 className="text-2xl font-black text-white">Emploi du Temps · Évaluations QCM</h1>
           <p className="text-xs text-slate-400 mt-0.5">QCM App • Plateforme d'évaluation</p>
-        </div>
+        </Reveal>
 
         {/* Barre de Filtres */}
-        <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 flex gap-3 flex-wrap items-center">
+        <Reveal variant="fade-up" delay={120} className="bg-slate-900 rounded-2xl p-4 border border-slate-800 flex gap-3 flex-wrap items-center">
           {/* Étudiant connecté : parcours entièrement verrouillé */}
           {user ? (
             <>
@@ -340,7 +341,7 @@ export default function Schedule() {
               </div>
             </>
           )}
-        </div>
+        </Reveal>
 
         {loading ? (
           <div className="text-center py-20 text-slate-500 text-xs animate-pulse">
@@ -353,13 +354,19 @@ export default function Schedule() {
                 Aucune épreuve programmée pour ces critères.
               </div>
             ) : (
-              filiereKeys.map(filiereKey => {
+              filiereKeys.map((filiereKey, filiereIndex) => {
                 const niveaux = groups[filiereKey];
                 const niveauKeys = Object.keys(niveaux).sort((a, b) => a.localeCompare(b, 'fr'));
                 const total = niveauKeys.reduce((n, niv) => n + niveaux[niv].length, 0);
 
                 return (
-                  <section key={filiereKey} className="space-y-4">
+                  <Reveal
+                    as="section"
+                    key={filiereKey}
+                    variant={filiereIndex % 2 === 0 ? 'fade-up' : 'scale'}
+                    delay={filiereIndex * 60}
+                    className="space-y-4"
+                  >
                     <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
                       <h2 className="flex items-center gap-2 text-sm font-black text-white">
                         <span className={`text-[11px] font-black px-2.5 py-1 rounded-full ${badgeColor(filiereKey)}`}>
@@ -388,7 +395,7 @@ export default function Schedule() {
                         </div>
                       </div>
                     ))}
-                  </section>
+                  </Reveal>
                 );
               })
             )}

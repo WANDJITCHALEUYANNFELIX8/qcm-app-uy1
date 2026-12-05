@@ -5,6 +5,7 @@ import { getCurrentUser } from '../../services/authService';
 import usePageTitle from '../../hooks/usePageTitle';
 import Icon from '../ui/icons.jsx';
 import { EmptyState, Skeleton } from '../ui/Feedback.jsx';
+import Reveal from '../ui/Reveal.jsx';
 import {
   QUIZ_STATUS_META,
   isHighlighted,
@@ -230,11 +231,13 @@ export default function UeCatalog() {
             {catalog.map((ue, index) => {
               const meta = QUIZ_STATUS_META[ue.status] || QUIZ_STATUS_META.none;
               return (
-                <Link
+                <Reveal
+                  as={Link}
                   key={ue.code}
                   to={`/ues/${encodeURIComponent(ue.code)}`}
-                  style={{ '--stagger': index % 6 }}
-                  className="rise-in hover-lift group bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 flex flex-col gap-3"
+                  variant={['fade-up', 'fade-right', 'scale'][index % 3]}
+                  delay={index * 45}
+                  className="group bg-slate-900/70 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 flex flex-col gap-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -281,7 +284,7 @@ export default function UeCatalog() {
                   <p className="text-[10px] font-black text-blue-400 uppercase tracking-wider mt-auto">
                     Ouvrir l'UE →
                   </p>
-                </Link>
+                </Reveal>
               );
             })}
           </div>
