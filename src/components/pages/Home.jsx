@@ -108,7 +108,11 @@ export default function Home() {
             <h1 className="text-4xl md:text-5xl font-black text-white leading-tight max-w-3xl mx-auto mt-6">
               Vos évaluations QCM{' '}
               <span className="qcm-gradient-pan bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
-                en ligne et sans stress
+                en ligne et sans{' '}
+                <span className="qcm-stress">
+                  <span className="qcm-stress-word">stress</span>
+                  <span className="qcm-stress-strike" aria-hidden="true" />
+                </span>
               </span>
             </h1>
           </Reveal>

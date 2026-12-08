@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { createBrandedPdf, brandedAutoTable } from '../utils/pdfBranding.js';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
+import Reveal from './ui/Reveal.jsx';
 import AiTutor from './ai/AiTutor.jsx';
 import { fetchAiStatus } from '../services/aiService';
 
@@ -389,7 +390,7 @@ export default function ReviewSession() {
     return (
         <div className="min-h-screen bg-slate-950 py-10 px-4">
             <div className="max-w-4xl mx-auto px-4 sm:px-6">
-                <div className="flex items-center justify-between flex-wrap gap-2">
+                <Reveal variant="fade-down" className="flex items-center justify-between flex-wrap gap-2">
                     <Link to="/dashboard" className="text-blue-400 hover:text-blue-300 font-bold text-xs flex items-center gap-1.5 mb-2 transition">
                         <Icon name="arrow-left" size={14} />
                         Retour à mon espace
@@ -412,10 +413,10 @@ export default function ReviewSession() {
                             </button>
                         )}
                     </div>
-                </div>
+                </Reveal>
 
                 {/* En-tête résumé */}
-                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-8 my-6 text-center shadow-lg shadow-blue-600/20">
+                <Reveal variant="scale" delay={100} className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-8 my-6 text-center shadow-lg shadow-blue-600/20">
                     <h1 className="text-2xl font-black mb-1">
                         Correction · {quizMeta?.title || quizId}
                     </h1>
@@ -443,11 +444,11 @@ export default function ReviewSession() {
                             <div className="text-xs font-bold opacity-75 mt-2 uppercase tracking-wider">Erreur(s)</div>
                         </div>
                     </div>
-                </div>
+                </Reveal>
 
                 {/* Bandeau tuteur IA si des erreurs existent */}
                 {wrongCount > 0 && aiAvailable && (
-                    <div className="bg-blue-950/50 border border-blue-800 rounded-2xl p-4 mb-5 flex items-center justify-between gap-4 flex-wrap">
+                    <Reveal variant="fade-up" delay={80} className="bg-blue-950/50 border border-blue-800 rounded-2xl p-4 mb-5 flex items-center justify-between gap-4 flex-wrap">
                         <div className="flex items-center gap-3">
                             <span className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-600/40 text-blue-300 flex items-center justify-center shrink-0">
                                 <Icon name="lightbulb" size={17} />
@@ -464,7 +465,7 @@ export default function ReviewSession() {
                             <Icon name="chat" size={14} />
                             Discuter avec le tuteur
                         </button>
-                    </div>
+                    </Reveal>
                 )}
 
                 {/* Barre d'outils de navigation dans la correction */}

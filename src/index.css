@@ -352,6 +352,23 @@
   50% { background-position: 100% 50%; }
 }
 
+/* Le mot « stress » frissonne puis se fait barrer périodiquement. */
+@keyframes qcm-stress-wobble {
+  0%, 56%, 76%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  60% { transform: translateY(-2px) rotate(-1.2deg) scale(1.02); }
+  63% { transform: translateY(1px) rotate(1deg) scale(1.01); }
+  66% { transform: translateY(-1px) rotate(-0.5deg) scale(1.005); }
+  70% { transform: translateY(0) rotate(0deg) scale(1); }
+}
+
+@keyframes qcm-stress-strike {
+  0%, 58% { opacity: 0; transform: scaleX(0); }
+  60% { opacity: 1; transform: scaleX(0); }
+  68% { opacity: 1; transform: scaleX(1); }
+  78% { opacity: 1; transform: scaleX(1); }
+  82%, 100% { opacity: 0; transform: scaleX(1); }
+}
+
 @keyframes qcm-spark-in {
   0% { opacity: 0.25; transform: scale(0.65) rotate(-18deg); }
   35% { opacity: 1; transform: scale(1.25) rotate(8deg); }
@@ -406,6 +423,32 @@
   animation: qcm-gradient-pan 9s ease-in-out infinite;
 }
 
+.qcm-stress {
+  position: relative;
+  display: inline-block;
+}
+
+.qcm-stress-word {
+  display: inline-block;
+  transform-origin: 50% 60%;
+  animation: qcm-stress-wobble 8s ease-in-out infinite;
+}
+
+.qcm-stress-strike {
+  position: absolute;
+  top: 53%;
+  right: -0.06em;
+  left: -0.06em;
+  height: 0.085em;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #93c5fd, #a5b4fc);
+  box-shadow: 0 0 10px rgb(147 197 253 / 0.55);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: qcm-stress-strike 8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
 /* Décalages des icônes flottantes : classes plutôt qu'attributs de style
    inline, afin de garder un HTML validé sans style="" dans le DOM. */
 .qcm-float-delay-1 { animation-delay: 0s; }
@@ -451,8 +494,15 @@
   .qcm-spark-in,
   .qcm-aurora,
   .qcm-hero-stars,
-  .qcm-gradient-pan {
+  .qcm-gradient-pan,
+  .qcm-stress-word,
+  .qcm-stress-strike {
     animation: none;
+  }
+
+  .qcm-stress-strike {
+    opacity: 0;
+    transform: scaleX(0);
   }
 
   .qcm-aurora,
