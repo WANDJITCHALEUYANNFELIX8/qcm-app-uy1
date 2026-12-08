@@ -413,51 +413,44 @@
   mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
 }
 
-/* === Mot "Stress" qui s'affiche progressivement, de façon périodique === */
-/* Le texte utilise les mêmes tokens de couleur que le thème ; pas de font particulière. */
+/* === Mot "Stress" : se dessine progressivement, en boucle === */
 .qcm-stress {
-  position: relative;
   display: inline-block;
-  font-weight: 900;
-  /* On part masqué ; l'animation le fait apparaître puis disparaître périodiquement. */
-  animation: qcm-stress-periodic 3s ease-in-out infinite;
 }
 
-/* Effet "trait" : le texte apparaît de gauche à droite via clip-path, puis disparaît pour redémarrer. */
 .qcm-stress-word {
   display: inline-block;
-  clip-path: inset(0 100% 0 0);
-  color: #93c5fd;
-  font-family: inherit; /* même police que le contexte */
-  animation: qcm-stress-reveal 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  /* Même police/couleur que le reste (héritées du titre gradient). */
+  font: inherit;
+  color: inherit;
+  /* Dessin progressif : révélé de gauche à droite, puis recommence. */
+  animation: qcm-stress-draw 2.4s ease-in-out infinite;
 }
 
-/* État intermédiaire : le texte est entièrement visible */
-.qcm-stress-word.revealed {
-  clip-path: inset(0 0 0 0);
+@keyframes qcm-stress-draw {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.2;
+  }
+  18% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  72% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.2;
+  }
 }
 
-/* ── Keyframes ────────────────────────────────────────────────────────── */
-@keyframes qcm-stress-reveal {
-  0%   { clip-path: inset(0 100% 0 0); opacity: 0; }
-  15%  { clip-path: inset(0 0% 0 0); opacity: 1; }
-  85%  { clip-path: inset(0 0% 0 0); opacity: 1; }
-  100% { clip-path: inset(0 100% 0 0); opacity: 0; }
-}
-
-/* Cycle périodique : apparaît, tient un instant, disparaît, recommence */
-@keyframes qcm-stress-periodic {
-  0%, 43%   { opacity: 0; }
-  45%, 95%  { opacity: 1; }
-  100%      { opacity: 0; }
-}
-
-/* On désactive ces animations si l'utilisateur a activé "préférer les réduites". */
 @media (prefers-reduced-motion: reduce) {
-  .qcm-stress,
   .qcm-stress-word {
     animation: none;
-    clip-path: inset(0 0 0 0);
+    clip-path: none;
+    opacity: 1;
   }
 }
 

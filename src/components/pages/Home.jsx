@@ -111,7 +111,6 @@ export default function Home() {
                 en ligne et sans{' '}
                 <span className="qcm-stress">
                   <span className="qcm-stress-word">stress</span>
-                  
                 </span>
               </span>
             </h1>
