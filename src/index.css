@@ -352,21 +352,16 @@
   50% { background-position: 100% 50%; }
 }
 
-/* Le mot « stress » frissonne puis se fait barrer périodiquement. */
-@keyframes qcm-stress-wobble {
-  0%, 56%, 76%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-  60% { transform: translateY(-2px) rotate(-1.2deg) scale(1.02); }
-  63% { transform: translateY(1px) rotate(1deg) scale(1.01); }
-  66% { transform: translateY(-1px) rotate(-0.5deg) scale(1.005); }
-  70% { transform: translateY(0) rotate(0deg) scale(1); }
+/* Le mot « stress » semble dessiné au fur et à mesure. */
+@keyframes qcm-write {
+  0% { mask-position: 0 50%; }
+  100% { mask-position: 100% 50%; }
 }
 
-@keyframes qcm-stress-strike {
-  0%, 58% { opacity: 0; transform: scaleX(0); }
-  60% { opacity: 1; transform: scaleX(0); }
-  68% { opacity: 1; transform: scaleX(1); }
-  78% { opacity: 1; transform: scaleX(1); }
-  82%, 100% { opacity: 0; transform: scaleX(1); }
+@keyframes qcm-draw {
+  0%, 90% { stroke-dashoffset: 100%; opacity: 0; }
+  95% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 @keyframes qcm-spark-in {
@@ -418,35 +413,52 @@
   mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
 }
 
-.qcm-gradient-pan {
-  background-size: 220% 220%;
-  animation: qcm-gradient-pan 9s ease-in-out infinite;
-}
-
+/* === Dessin du mot “Stress” comme à la plume === */
+/* On masque tout d'abord ; le masque révèle le texte au fur et à mesure. */
 .qcm-stress {
   position: relative;
   display: inline-block;
+  font-weight: 900;
+  /* Couleur du texte : on garde la teinte du thème (slate-300 / cyan claire). */
+  color: #93c5fd;
 }
 
+/* Le masque glisse de la gauche vers la droite ; il révèle le texte comme un trait. */
 .qcm-stress-word {
   display: inline-block;
-  transform-origin: 50% 60%;
-  animation: qcm-stress-wobble 8s ease-in-out infinite;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #fff, transparent);
+  mask-image: linear-gradient(90deg, transparent, #fff, transparent);
+  -webkit-mask-position: 0 50%;
+  mask-position: 0 50%;
+  -webkit-mask-size: 200% 100%;
+  mask-size: 200% 100%;
+  /* Le texte garde sa couleur normale ; le masque fait le "trait". */
+  -webkit-text-stroke: 0.1em #93c5fd;
+  text-stroke: 0.1em #93c5fd;
+  animation: qcm-write 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.qcm-stress-strike {
+/* Une petite barre “coup de plume” sous le mot, qui apparaît après. */
+.qcm-stress .qcm-draw-accent {
   position: absolute;
-  top: 53%;
-  right: -0.06em;
-  left: -0.06em;
-  height: 0.085em;
-  border-radius: 999px;
-  pointer-events: none;
-  background: linear-gradient(90deg, #93c5fd, #a5b4fc);
-  box-shadow: 0 0 10px rgb(147 197 253 / 0.55);
-  transform: scaleX(0);
-  transform-origin: left center;
-  animation: qcm-stress-strike 8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  bottom: -0.18em;
+  left: 0;
+  width: 100%;
+  height: 0.05em;
+  background: linear-gradient(90deg, transparent, #3b82f6, transparent);
+  opacity: 0;
+  animation: qcm-draw-accent 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1.7s forwards;
+}
+
+/* ── Keyframes ────────────────────────────────────────────────────────── */
+@keyframes qcm-write {
+  0%   { -webkit-mask-position: 0   50%; mask-position: 0   50%; }
+  100% { -webkit-mask-position: 100% 50%; mask-position: 100% 50%; }
+}
+
+@keyframes qcm-draw-accent {
+  0%   { opacity: 0; }
+  100% { opacity: 0.6; }
 }
 
 /* Décalages des icônes flottantes : classes plutôt qu'attributs de style
