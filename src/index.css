@@ -413,52 +413,52 @@
   mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
 }
 
-/* === Dessin du mot “Stress” comme à la plume === */
-/* On masque tout d'abord ; le masque révèle le texte au fur et à mesure. */
+/* === Mot "Stress" qui s'affiche progressivement, de façon périodique === */
+/* Le texte utilise les mêmes tokens de couleur que le thème ; pas de font particulière. */
 .qcm-stress {
   position: relative;
   display: inline-block;
   font-weight: 900;
-  /* Couleur du texte : on garde la teinte du thème (slate-300 / cyan claire). */
-  color: #93c5fd;
+  /* On part masqué ; l'animation le fait apparaître puis disparaître périodiquement. */
+  animation: qcm-stress-periodic 3s ease-in-out infinite;
 }
 
-/* Le masque glisse de la gauche vers la droite ; il révèle le texte comme un trait. */
+/* Effet "trait" : le texte apparaît de gauche à droite via clip-path, puis disparaît pour redémarrer. */
 .qcm-stress-word {
   display: inline-block;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #fff, transparent);
-  mask-image: linear-gradient(90deg, transparent, #fff, transparent);
-  -webkit-mask-position: 0 50%;
-  mask-position: 0 50%;
-  -webkit-mask-size: 200% 100%;
-  mask-size: 200% 100%;
-  /* Le texte garde sa couleur normale ; le masque fait le "trait". */
-  -webkit-text-stroke: 0.1em #93c5fd;
-  text-stroke: 0.1em #93c5fd;
-  animation: qcm-write 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  clip-path: inset(0 100% 0 0);
+  color: #93c5fd;
+  font-family: inherit; /* même police que le contexte */
+  animation: qcm-stress-reveal 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Une petite barre “coup de plume” sous le mot, qui apparaît après. */
-.qcm-stress .qcm-draw-accent {
-  position: absolute;
-  bottom: -0.18em;
-  left: 0;
-  width: 100%;
-  height: 0.05em;
-  background: linear-gradient(90deg, transparent, #3b82f6, transparent);
-  opacity: 0;
-  animation: qcm-draw-accent 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1.7s forwards;
+/* État intermédiaire : le texte est entièrement visible */
+.qcm-stress-word.revealed {
+  clip-path: inset(0 0 0 0);
 }
 
 /* ── Keyframes ────────────────────────────────────────────────────────── */
-@keyframes qcm-write {
-  0%   { -webkit-mask-position: 0   50%; mask-position: 0   50%; }
-  100% { -webkit-mask-position: 100% 50%; mask-position: 100% 50%; }
+@keyframes qcm-stress-reveal {
+  0%   { clip-path: inset(0 100% 0 0); opacity: 0; }
+  15%  { clip-path: inset(0 0% 0 0); opacity: 1; }
+  85%  { clip-path: inset(0 0% 0 0); opacity: 1; }
+  100% { clip-path: inset(0 100% 0 0); opacity: 0; }
 }
 
-@keyframes qcm-draw-accent {
-  0%   { opacity: 0; }
-  100% { opacity: 0.6; }
+/* Cycle périodique : apparaît, tient un instant, disparaît, recommence */
+@keyframes qcm-stress-periodic {
+  0%, 43%   { opacity: 0; }
+  45%, 95%  { opacity: 1; }
+  100%      { opacity: 0; }
+}
+
+/* On désactive ces animations si l'utilisateur a activé "préférer les réduites". */
+@media (prefers-reduced-motion: reduce) {
+  .qcm-stress,
+  .qcm-stress-word {
+    animation: none;
+    clip-path: inset(0 0 0 0);
+  }
 }
 
 /* Décalages des icônes flottantes : classes plutôt qu'attributs de style
