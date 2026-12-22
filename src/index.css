@@ -413,44 +413,51 @@
   mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
 }
 
-/* === Mot "Stress" : se dessine progressivement, en boucle === */
+/* === Mot "Stress" : gradient du titre, animation légère === */
 .qcm-stress {
   display: inline-block;
+  /* Mêmes tokens que le titre : gradient + clip-text */
+  background: linear-gradient(to right, #3b82f6, #a5f3fc);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 900;
+  font-family: inherit;
 }
 
-.qcm-stress-word {
-  display: inline-block;
-  /* Même police/couleur que le reste (héritées du titre gradient). */
-  font: inherit;
-  color: inherit;
-  /* Dessin progressif : révélé de gauche à droite, puis recommence. */
-  animation: qcm-stress-draw 2.4s ease-in-out infinite;
+/* Animation légère : le mot "stress" pulse doucement, comme une indication visuelle. */
+.qcm-stress:hover {
+  animation: qcm-stress-pulse 2s ease-in-out infinite;
 }
 
-@keyframes qcm-stress-draw {
-  0% {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.2;
-  }
-  18% {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-  }
-  72% {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.2;
-  }
+@keyframes qcm-stress-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.05); opacity: 1; }
 }
 
+/* Optionnel : au survol, un petit "glow" autour */
+.qcm-stress:hover::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid #3b82f6;
+  animation: qcm-stress-glow 2s ease-in-out infinite;
+}
+
+@keyframes qcm-stress-glow {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.1); }
+}
+
+/* Respect reduced-motion */
 @media (prefers-reduced-motion: reduce) {
-  .qcm-stress-word {
+  .qcm-stress,
+  .qcm-stress:hover {
     animation: none;
-    clip-path: none;
-    opacity: 1;
+  }
+  .qcm-stress::after {
+    display: none;
   }
 }
 
