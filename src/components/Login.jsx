@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
 import BrandLogo from './ui/BrandLogo.jsx';
+import Reveal from './ui/Reveal.jsx';
 import { ADMIN_PANEL_PATH } from '../config';
 
 export default function Login() {
@@ -39,7 +40,7 @@ export default function Login() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-4">
             <div className="w-full max-w-sm">
-                <form onSubmit={handleLogin} className="bg-slate-900 p-10 rounded-2xl shadow-2xl shadow-black/50 w-full border border-slate-800">
+                <Reveal as="form" onSubmit={handleLogin} variant="scale" className="bg-slate-900 p-10 rounded-2xl shadow-2xl shadow-black/50 w-full border border-slate-800">
                 <div className="text-center mb-8">
                     <BrandLogo size={64} className="mx-auto mb-4" />
                     <h1 className="text-2xl font-black text-white">Accès Administrateur</h1>
@@ -78,7 +79,7 @@ export default function Login() {
                 >
                     {loading ? 'Vérification...' : 'Se connecter'}
                 </button>
-            </form>
+            </Reveal>
             <p className="text-center mt-5">
                 <Link to="/" className="text-xs text-slate-500 hover:text-slate-300 transition flex items-center justify-center gap-1.5">
                     <Icon name="arrow-left" size={13} />

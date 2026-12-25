@@ -54,6 +54,25 @@ export const FEATURES = [
     title: 'Comptes sécurisés',
     desc: 'Mots de passe protégés côté serveur et sessions par jeton : vos résultats ne sont visibles que par vous.',
     style: 'bg-cyan-500/15 text-cyan-300'
+  },
+  // Nouvelles features ambassadeur/partenaires avec icônes web
+  {
+    icon: 'external',
+    title: 'Partenariats internationaux',
+    desc: 'Collègues et établissements du monde entier · Accès privilégié aux ressources partagées.',
+    style: 'bg-purple-500/15 text-purple-300'
+  },
+  {
+    icon: 'globe',
+    title: 'Interface multilingue',
+    desc: 'Version anglaise et française du site · Tout l\'enseignement est accessible dans votre langue.',
+    style: 'bg-green-500/15 text-green-300'
+  },
+  {
+    icon: 'link',
+    title: 'Ressources web complètes',
+    desc: 'Bibliothèque en ligne · Tutoriels vidéo · Guides de révision accessible partout.',
+    style: 'bg-yellow-500/15 text-yellow-300'
   }
 ];
 

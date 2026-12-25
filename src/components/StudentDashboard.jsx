@@ -6,6 +6,7 @@ import ContactAdmin from './ContactAdmin';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
 import { EmptyState } from './ui/Feedback.jsx';
+import Reveal from './ui/Reveal.jsx';
 import { pathwayFor } from '../utils/studentProfile.js';
 import { isHighlighted, quizStatus } from '../utils/ueCatalog.js';
 
@@ -442,7 +443,7 @@ export default function StudentDashboard() {
       {/* ── Main Content ── */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-8">
         {/* ── Bandeau Profil & Filière Cadenassée (Point 3) ── */}
-        <div className="bg-gradient-to-r from-blue-900/60 via-indigo-900/50 to-slate-900 border border-blue-500/20 rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
+        <Reveal variant="fade-down" className="bg-gradient-to-r from-blue-900/60 via-indigo-900/50 to-slate-900 border border-blue-500/20 rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -496,10 +497,10 @@ export default function StudentDashboard() {
               <Icon name="arrow-right" size={18} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
-        </div>
+        </Reveal>
 
         {/* ── À faire aujourd'hui : priorité visible dès l'ouverture ── */}
-        <section aria-label="À faire aujourd'hui" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+        <Reveal as="section" aria-label="À faire aujourd'hui" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-600/15 text-blue-300">
@@ -561,10 +562,10 @@ export default function StudentDashboard() {
               </Link>
             )}
           </div>
-        </section>
+        </Reveal>
 
         {/* ── Progression par UE et recommandation ciblée ── */}
-        <section id="dashboard-progression" aria-label="Ma progression" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
+        <Reveal as="section" id="dashboard-progression" aria-label="Ma progression" className="rounded-2xl border border-slate-700/60 bg-slate-800/40 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-600/15 text-indigo-300">
@@ -655,11 +656,11 @@ export default function StudentDashboard() {
               </div>
             </>
           )}
-        </section>
+        </Reveal>
 
         {/* ── Parcours Tuteur IA (maths, physique, L3 et au-delà) ── */}
         {pathway.highlighted && (
-          <div className="rounded-3xl border border-indigo-700/50 bg-gradient-to-r from-indigo-950/70 via-slate-900 to-blue-950/60 p-5 sm:p-6 shadow-lg">
+          <Reveal variant="fade-up" delay={60} className="rounded-3xl border border-indigo-700/50 bg-gradient-to-r from-indigo-950/70 via-slate-900 to-blue-950/60 p-5 sm:p-6 shadow-lg">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-2">
@@ -696,7 +697,7 @@ export default function StudentDashboard() {
                 </Link>
               </div>
             </div>
-          </div>
+          </Reveal>
         )}
 
         {/* ── Division par semestre ── */}
@@ -762,7 +763,7 @@ export default function StudentDashboard() {
 
         {/* ── Avertissement & Alerte Prochain Quizz (Point 4) ── */}
         {nextQuiz && (
-          <div className="bg-amber-950/40 border border-amber-500/30 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <Reveal variant="fade-right" className="bg-amber-950/40 border border-amber-500/30 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center animate-pulse shrink-0">
                 <Icon name="bell" size={20} />
@@ -811,12 +812,12 @@ export default function StudentDashboard() {
                 Voir l'emploi du temps
               </Link>
             </div>
-          </div>
+          </Reveal>
         )}
 
         {/* ── Seuls les QCM en cours et à venir sont mis en avant ici ── */}
         {highlightedQuizzes.length > 0 && (
-          <div id="dashboard-evaluations" className="scroll-mt-32 bg-slate-800/50 border border-emerald-700/40 rounded-3xl p-4 sm:p-6 space-y-4">
+          <Reveal id="dashboard-evaluations" variant="fade-up" delay={80} className="scroll-mt-32 bg-slate-800/50 border border-emerald-700/40 rounded-3xl p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -895,7 +896,7 @@ export default function StudentDashboard() {
                 );
               })}
             </div>
-          </div>
+          </Reveal>
         )}
 
 

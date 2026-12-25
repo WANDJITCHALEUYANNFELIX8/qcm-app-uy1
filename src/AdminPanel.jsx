@@ -2173,7 +2173,7 @@ export default function AdminPanel() {
 
   // ══════════════════════════════════════════════════════════════════════
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 flex">
+    <div className="page-enter min-h-screen bg-slate-950 text-slate-200 flex">
       {/* ── Barre latérale (desktop) ── */}
       <aside className="hidden lg:flex flex-col w-72 shrink-0 bg-slate-900 border-r border-slate-800 sticky top-0 h-screen">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-800">

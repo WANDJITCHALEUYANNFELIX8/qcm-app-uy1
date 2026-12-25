@@ -11,6 +11,7 @@ import { api } from '../services/api';
 import usePageTitle from '../hooks/usePageTitle';
 import Icon from './ui/icons.jsx';
 import BrandLogo from './ui/BrandLogo.jsx';
+import Reveal from './ui/Reveal.jsx';
 
 const NIVEAUX = ['L1', 'L2', 'L3', 'M1', 'M2'];
 const OTHER_FILIERE = '__other__';
@@ -223,14 +224,14 @@ export default function StudentAuth({ defaultTab = 'login' }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 py-12 px-4 sm:px-6 flex flex-col justify-center items-center">
       {/* Header marque */}
-      <div className="text-center mb-6">
+      <Reveal variant="fade-down" className="text-center mb-6">
         <BrandLogo size={64} className="mx-auto mb-3 shadow-lg shadow-blue-500/10" />
         <h1 className="text-3xl font-black text-white tracking-tight">QCM App</h1>
         <p className="text-slate-400 text-sm mt-1">Plateforme d'évaluation en ligne • 2026</p>
-      </div>
+      </Reveal>
 
       {/* Conteneur Carte */}
-      <div className="w-full max-w-md bg-slate-900 rounded-3xl shadow-2xl shadow-black/50 overflow-hidden border border-slate-800">
+      <Reveal variant="scale" delay={110} className="w-full max-w-md bg-slate-900 rounded-3xl shadow-2xl shadow-black/50 overflow-hidden border border-slate-800">
         {/* Navigation des Onglets */}
         <div className="flex border-b border-slate-800 bg-slate-950/60 p-1.5">
           <button
@@ -265,6 +266,7 @@ export default function StudentAuth({ defaultTab = 'login' }) {
           )}
         </div>
 
+        <div key={tab} className="page-enter">
         {/* ─── ONGLET 1 : CONNEXION ─── */}
         {tab === 'login' && (
           <form onSubmit={handleLogin} className="p-7 space-y-4">
@@ -742,14 +744,15 @@ export default function StudentAuth({ defaultTab = 'login' }) {
             )}
           </div>
         )}
-      </div>
+        </div>
+      </Reveal>
 
       {/* Liens bas de page */}
-      <div className="mt-8 flex items-center justify-center gap-6 text-xs text-slate-500 flex-wrap">
+      <Reveal variant="fade-up" delay={220} className="mt-8 flex items-center justify-center gap-6 text-xs text-slate-500 flex-wrap">
         <Link to="/" className="hover:text-slate-300 transition">Accueil</Link>
         <span>•</span>
         <Link to="/schedule" className="hover:text-slate-300 transition">Emploi du temps public</Link>
-      </div>
+      </Reveal>
     </div>
   );
 }

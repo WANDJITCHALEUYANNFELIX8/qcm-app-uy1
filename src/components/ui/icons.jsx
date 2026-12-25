@@ -247,6 +247,11 @@ const ICONS = {
   ),
   clock: (
     <>
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 22v-4l-2-3 2-3v4Z" />
+    </>
       <circle cx="12" cy="12" r="10" />
       <polyline points="12 6 12 12 16 14" />
     </>
