@@ -119,21 +119,25 @@ export default function QuizSession() {
         return;
       }
 
-      // Une épreuve non programmée (ou sans questions) n'est pas accessible aux étudiants.
+      // Vérifier que l'épreuve est bien programmée et qu'elle dispose de questions.
       // L'admin conserve un aperçu via son jeton de session.
       const isAdminPreview = !!sessionStorage.getItem('adminToken');
-      if (!meta.launchTime && !isAdminPreview) {
+      if (!meta && !isAdminPreview) {
+        setAccessError("Impossible de charger les informations de cette épreuve.");
+        return;
+      }
+      if (meta && !meta.launchTime && !isAdminPreview) {
         setAccessError("Cette épreuve n'est pas encore programmée. Consultez l'emploi du temps pour connaître la date d'ouverture.");
         return;
       }
-      if (!meta.questionCount) {
+      if (meta && !meta.questionCount) {
         setAccessError("Les questions de cette épreuve ne sont pas encore disponibles. Réessayez plus tard.");
         return;
       }
 
-      setQuizMeta(meta);
+      setQuizMeta(meta || {});
 
-      if (meta.endTime && meta.launchTime) {
+      if (meta && meta.endTime && meta.launchTime) {
         const duration = meta.endTime - meta.launchTime;
         if ((isMakeupMode || Date.now() > meta.endTime) && duration > 0) {
           setMakeupEndTime(Date.now() + duration);
@@ -145,7 +149,7 @@ export default function QuizSession() {
       if (saved) {
         try {
           const { qs, idx, responses: savedResponses, ans, quizSession, deadline } = JSON.parse(saved);
-          if (qs && quizSession === (meta.launchTime || 0)) {
+          if (qs && quizSession === (meta?.launchTime || 0)) {
             const restored = savedResponses || {};
             if (!savedResponses && Array.isArray(ans)) {
               ans.forEach((a) => {
@@ -156,13 +160,13 @@ export default function QuizSession() {
             setResponses(restored);
             setQuestions(qs);
             setCurrentIndex(idx || 0);
-            if (meta.timePerQuestion > 0 && Number.isFinite(deadline)) {
+            if (meta?.timePerQuestion > 0 && Number.isFinite(deadline)) {
               const maxMs = meta.timePerQuestion * 1000;
               const remaining = Math.min(maxMs, Math.max(0, deadline - Date.now()));
               deadlineRef.current = deadline;
               setTimeLeft(remaining);
             }
-            setPhase(meta.launchTime && meta.launchTime > Date.now() ? 'waiting' : 'quiz');
+            setPhase(meta?.launchTime && meta?.launchTime > Date.now() ? 'waiting' : 'quiz');
             return;
           }
         } catch { /* ignore */ }
@@ -171,10 +175,11 @@ export default function QuizSession() {
       try {
         const qs = await loadFresh();
         setQuestions(qs);
-        if (meta.timePerQuestion > 0) {
+        if (meta?.timePerQuestion > 0) {
           deadlineRef.current = Date.now() + meta.timePerQuestion * 1000;
         }
-        setPhase(meta.launchTime && meta.launchTime > Date.now() ? 'waiting' : 'quiz');
+        // Si le quiz est déjà lancé (launchTime passé), on passe directement en phase 'quiz'.
+        setPhase(meta?.launchTime > Date.now() ? 'waiting' : 'quiz');
       } catch (err) {
         setAccessError(
           err.status === 403
